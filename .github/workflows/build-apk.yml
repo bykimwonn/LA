@@ -6,8 +6,11 @@ on:
   pull_request:
   workflow_dispatch:
 
+# contents:write lets the job push the built APK back to the branch so the
+# APK is always reachable as a plain file download (Actions artifact storage
+# may be over quota).
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -58,7 +61,27 @@ jobs:
           BT_KEY_PASSWORD: ${{ secrets.BT_KEY_PASSWORD }}
         run: |
           set -o pipefail
-          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+          if gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log; then
+            echo "BUILD_OK=true" >> "$GITHUB_ENV"
+          else
+            status=$?
+            # Surface the failure as run annotations — artifact storage may be
+            # over quota, and the sandbox cannot fetch redirected log URLs.
+            section="$(grep -E '^e: |error: |What went wrong|FAILURE:|Execution failed' build.log | head -60)"
+            if [ -z "$section" ]; then
+              section="$(tail -40 build.log)"
+            fi
+            encoded="$(printf '%s\n' "$section" | sed 's/%/%25/g; s/\r//g' | awk '{printf "%s%%0A", $0}')"
+            echo "::error title=Gradle build failed::$encoded"
+            {
+              echo "### Gradle build failed"
+              echo '```'
+              printf '%s\n' "$section"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            printf '%s\n' "$section" >&2
+            exit $status
+          fi
 
       - name: Collect artifacts
         run: |
@@ -66,30 +89,30 @@ jobs:
           cp app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/artifacts/BT-Launcher-v1.0.0-release.apk" || true
           find app/build/outputs/apk -name "*.apk" -exec ls -la {} \;
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: BT-Launcher-release-apk
-          path: ${{ runner.temp }}/artifacts/*.apk
-          if-no-files-found: error
-          retention-days: 30
+      # Primary delivery: commit the APK to the branch so it has a stable,
+      # direct download URL (Actions artifact storage can be over quota).
+      - name: Publish APK to the branch
+        if: env.BUILD_OK == 'true' && github.event_name == 'push'
+        run: |
+          set -e
+          mkdir -p dist
+          cp "$RUNNER_TEMP/artifacts/BT-Launcher-v1.0.0-release.apk" dist/BT-Launcher-v1.0.0-release.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f dist/BT-Launcher-v1.0.0-release.apk
+          if git diff --cached --quiet; then
+            echo "APK already up to date on the branch."
+          else
+            git commit -m "CI: publish BT-Launcher-v1.0.0-release.apk [skip ci]"
+            git push
+          fi
 
       - name: Upload mapping file (R8 deobfuscation)
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: BT-Launcher-mapping
           path: app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: ignore
           retention-days: 30
-
-      # The sandbox cannot fetch GitHub's log redirect URL, so ship the raw
-      # Gradle output as an artifact whenever the build fails.
-      - name: Upload build log (on failure)
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-log
-          path: build.log
-          if-no-files-found: ignore
-          retention-days: 7
