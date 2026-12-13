@@ -113,8 +113,12 @@ class BTWidgetManager(
         scope.launch {
             val page = pendingPage
             val cell = firstFreeCell(page)
-            val info = runCatching { appWidgetManager.getAppWidgetInfo(appWidgetId) }
-            val label = info?.label?.toString() ?: "Widget"
+            val info = runCatching { appWidgetManager.getAppWidgetInfo(appWidgetId) }.getOrNull()
+            val label = info?.provider
+                ?.let { cn ->
+                    runCatching { cn.loadLabel(appContext.packageManager).toString() }.getOrNull()
+                }
+                ?: "Widget"
             val entity = SystemWidgetEntity(
                 appWidgetId = appWidgetId,
                 page = page,

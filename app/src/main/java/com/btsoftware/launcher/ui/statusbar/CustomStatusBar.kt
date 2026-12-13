@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -170,9 +171,9 @@ private fun NotificationDots(badges: Map<String, Int>, accent: Color) {
 private data class NetworkState(val isWifi: Boolean, val signalLevel: Int, val connected: Boolean)
 
 @Composable
-private fun rememberNetworkState(): androidx.compose.runtime.State<NetworkState> =
-    produceState(initialValue = NetworkState(false, 0, false)) {
-        val context = LocalContext.current
+private fun rememberNetworkState(): androidx.compose.runtime.State<NetworkState> {
+    val context = LocalContext.current
+    return produceState(initialValue = NetworkState(false, 0, false)) {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
         val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
@@ -212,6 +213,7 @@ private fun rememberNetworkState(): androidx.compose.runtime.State<NetworkState>
         }
         try { cm.unregisterNetworkCallback(callback) } catch (_: Exception) {}
     }
+}
 
 @Composable
 private fun NetworkGlyph(network: NetworkState, tint: Color) {

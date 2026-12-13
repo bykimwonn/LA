@@ -697,7 +697,7 @@ private fun setTorch(context: Context, enabled: Boolean) {
         val cm = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
         val cameraId = cm.cameraIdList.firstOrNull { id ->
             runCatching {
-                cm.getCameraInfo(id)
+                cm.getCameraCharacteristics(id)
                     .get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
             }.getOrDefault(false)
         } ?: cm.cameraIdList.firstOrNull() ?: return
