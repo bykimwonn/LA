@@ -51,6 +51,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
@@ -813,8 +814,11 @@ private fun EdgeGlowBorder(tokens: ThemeTokens) {
             val path = Path().apply {
                 addRoundRect(
                     androidx.compose.ui.geometry.RoundRect(
-                        rect = Rect(Offset.Zero, size),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius)
+                        0f,
+                        0f,
+                        size.width,
+                        size.height,
+                        androidx.compose.ui.geometry.CornerRadius(radius, radius)
                     )
                 )
             }
