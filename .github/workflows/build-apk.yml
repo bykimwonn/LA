@@ -71,8 +71,14 @@ jobs:
             if [ -z "$section" ]; then
               section="$(tail -40 build.log)"
             fi
-            encoded="$(printf '%s\n' "$section" | sed 's/%/%25/g; s/\r//g' | awk '{printf "%s%%0A", $0}')"
-            echo "::error title=Gradle build failed::$encoded"
+            # One annotation per compiler error line (annotations are capped
+            # at ~4 KB each, so never batch the whole list into one).
+            grep -E '^e: ' build.log | head -120 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            if ! grep -qE '^e: ' build.log; then
+              echo "::error title=Gradle failed (no compiler errors)::$(tail -30 build.log | tr '\n' ' ' | cut -c1-3000)"
+            fi
             {
               echo "### Gradle build failed"
               echo '```'
