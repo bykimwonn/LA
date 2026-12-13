@@ -146,7 +146,7 @@ fun BTIsland(
         targetValue = when {
             expanded -> 148.dp
             minimal -> 34.dp
-            else -> 4.dp
+            else -> 22.dp   // always-on idle pill (MIUI-style)
         },
         animationSpec = spring(
             dampingRatio = 0.82f,
@@ -164,9 +164,7 @@ fun BTIsland(
         label = "islandScale"
     )
     val morphAlpha by animateFloatAsState(
-        // Sleep state fades out completely — the old idle hairline read as a
-        // grey glitch on the cutout instead of a designed element.
-        targetValue = if (state == IslandState.SLEEP) 0f else 1f,
+        targetValue = 1f,
         animationSpec = tween(220),
         label = "islandAlpha"
     )
@@ -233,7 +231,42 @@ fun BTIsland(
                 accent = tokens.accent,
                 onSurface = tokens.onSurface
             )
-            else -> HairlineHalo(accent = tokens.accent)
+            else -> IdleWaveform(accent = tokens.accent)
+        }
+    }
+}
+
+/**
+ * Always-on idle state: a compact black pill with four gently animated
+ * waveform bars so the island reads as a live, working element (matching
+ * the reference MIUI media island) instead of a grey hairline glitch.
+ */
+@Composable
+private fun IdleWaveform(accent: Color) {
+    var phase by remember { mutableStateOf(0f) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            phase += 0.06f
+            if (phase > 1f) phase -= 1f
+            delay(40)
+        }
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.5.dp)
+    ) {
+        repeat(4) { i ->
+            val wave = Math.abs(
+                Math.sin((phase + i * 0.25) * 2.0 * Math.PI)
+            ).toFloat()
+            val barH = 4f + 9f * wave
+            Box(
+                Modifier
+                    .width(3.dp)
+                    .height(barH.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(accent.copy(alpha = 0.9f))
+            )
         }
     }
 }

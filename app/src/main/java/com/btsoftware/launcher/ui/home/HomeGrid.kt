@@ -107,12 +107,12 @@ internal fun HomeGridPage(
     ) {
         val cellW = constraints.maxWidth / grid.cols
         val density = LocalDensity.current
-        // Cap the row pitch so big icons sit tightly together instead of
-        // stretching across the full screen height; the block then centres
-        // vertically in the available space.
+        // Cap the row pitch so big icons stay tight, then anchor the block
+        // to the BOTTOM of the canvas — MIUI-style: icons sit low near the
+        // dock, wallpaper breathes at the top.
         val maxCellH = with(density) { 84.dp.roundToPx() }
         val cellH = minOf(constraints.maxHeight / grid.rows, maxCellH)
-        val gridOffsetY = (constraints.maxHeight - cellH * grid.rows) / 2
+        val gridOffsetY = (constraints.maxHeight - cellH * grid.rows).coerceAtLeast(0)
 
         // Drop target highlight.
         dragState.targetCell?.let { (r, c) ->

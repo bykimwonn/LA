@@ -52,7 +52,9 @@ class LauncherPreferencesRepository(private val context: Context) {
         val SIDEBAR_PILL_HEIGHT = floatPreferencesKey("sidebar_pill_height")
         val SIDEBAR_PILL_OPACITY = floatPreferencesKey("sidebar_pill_opacity")
         val SIDEBAR_PILL_OFFSET = floatPreferencesKey("sidebar_pill_offset")
+        val SIDEBAR_TINT = stringPreferencesKey("sidebar_tint")
         val SIDEBAR_OVERLAY = booleanPreferencesKey("sidebar_overlay")
+        val CLEAN_MODE = booleanPreferencesKey("clean_mode")
         val DOUBLE_TAP_LOCK = booleanPreferencesKey("double_tap_lock")
         val DRAWER_SENSITIVITY = floatPreferencesKey("drawer_sensitivity")
         val QUICK_UTILS = stringSetPreferencesKey("quick_utils")
@@ -77,7 +79,7 @@ class LauncherPreferencesRepository(private val context: Context) {
             gridMode = p[Keys.GRID_MODE]?.let { runCatching { GridMode.valueOf(it) }.getOrNull() }
                 ?: GridMode.FOUR_BY_FIVE,
             iconMask = p[Keys.ICON_MASK]?.let { runCatching { IconMask.valueOf(it) }.getOrNull() }
-                ?: IconMask.SQUIRCLE,
+                ?: IconMask.ROUNDED_SQUARE,
             batteryStyle = p[Keys.BATTERY_STYLE]?.let { runCatching { BatteryStyle.valueOf(it) }.getOrNull() }
                 ?: BatteryStyle.BOLD_NUMERIC_PILL,
 
@@ -92,11 +94,13 @@ class LauncherPreferencesRepository(private val context: Context) {
 
             sidebarSide = p[Keys.SIDEBAR_SIDE]?.let { runCatching { SidebarSide.valueOf(it) }.getOrNull() }
                 ?: SidebarSide.RIGHT,
-            sidebarPillWidthDp = p[Keys.SIDEBAR_PILL_WIDTH] ?: 4f,
+            sidebarPillWidthDp = p[Keys.SIDEBAR_PILL_WIDTH] ?: 5f,
             sidebarPillHeightDp = p[Keys.SIDEBAR_PILL_HEIGHT] ?: 72f,
-            sidebarPillOpacity = p[Keys.SIDEBAR_PILL_OPACITY] ?: 0.55f,
+            sidebarPillOpacity = p[Keys.SIDEBAR_PILL_OPACITY] ?: 0.9f,
             sidebarPillOffset = p[Keys.SIDEBAR_PILL_OFFSET] ?: 0f,
+            sidebarTint = p[Keys.SIDEBAR_TINT] ?: "ACCENT",
             sidebarOverlayMode = p[Keys.SIDEBAR_OVERLAY] ?: false,
+            cleanModeEnabled = p[Keys.CLEAN_MODE] ?: false,
             doubleTapToLock = p[Keys.DOUBLE_TAP_LOCK] ?: true,
             drawerSensitivity = p[Keys.DRAWER_SENSITIVITY] ?: 1f,
             quickUtilities = p[Keys.QUICK_UTILS]
@@ -158,6 +162,8 @@ class LauncherPreferencesRepository(private val context: Context) {
         it[Keys.SIDEBAR_PILL_OFFSET] = offset.coerceIn(-0.45f, 0.45f)
     }
 
+    suspend fun setSidebarTint(tint: String) = edit { it[Keys.SIDEBAR_TINT] = tint }
+    suspend fun setCleanMode(enabled: Boolean) = edit { it[Keys.CLEAN_MODE] = enabled }
     suspend fun setSidebarOverlay(enabled: Boolean) = edit { it[Keys.SIDEBAR_OVERLAY] = enabled }
     suspend fun setDoubleTapLock(enabled: Boolean) = edit { it[Keys.DOUBLE_TAP_LOCK] = enabled }
     suspend fun setDrawerSensitivity(value: Float) = edit { it[Keys.DRAWER_SENSITIVITY] = value }

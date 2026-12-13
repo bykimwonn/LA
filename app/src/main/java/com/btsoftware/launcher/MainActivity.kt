@@ -97,9 +97,22 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    /**
+     * Custom status-bar mode always hides the system status bar. When the
+     * user enables Clean Mode (Control Center → Sidebar & Gestures) the
+     * navigation bar is hidden too — no admin/accessibility permission is
+     * required for this; a swipe from the edge transiently reveals it.
+     */
     private fun hideSystemBars() {
         val controller = WindowInsetsControllerCompat(window, window.decorView)
+        val cleanMode = runCatching { launcherGraph.config.value.cleanModeEnabled }
+            .getOrDefault(false)
         controller.hide(WindowInsetsCompat.Type.statusBars())
+        if (cleanMode) {
+            controller.hide(WindowInsetsCompat.Type.navigationBars())
+        } else {
+            controller.show(WindowInsetsCompat.Type.navigationBars())
+        }
         controller.systemBarsBehavior =
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     }

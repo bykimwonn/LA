@@ -109,6 +109,9 @@ fun HomeScreen(
 
     val config by graph.config.collectAsState()
     val apps by graph.appRepository.apps.collectAsState()
+    // Dock packages never flow-fill onto the grid or into folders — no app
+    // shows up twice (dock + grid/folder duplication).
+    val dockSet = remember(config.dockPackages) { config.dockPackages.toSet() }
     val folders by graph.appRepository.folders.collectAsState()
     val layouts by graph.appRepository.layouts.collectAsState()
     val nativeWidgetFlow = remember { graph.db.nativeWidgetDao().observeAll() }
@@ -137,7 +140,7 @@ fun HomeScreen(
     val grid = config.gridMode
     val homeItems = remember(apps, folders, layouts, nativeWidgets, systemWidgets, grid) {
         buildHomeItems(
-            apps = apps.filter { !it.isHidden },
+            apps = apps.filter { !it.isHidden && it.packageName !in dockSet },
             folders = folders,
             layouts = layouts,
             nativeWidgets = nativeWidgets.map {

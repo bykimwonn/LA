@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -79,6 +80,16 @@ import kotlinx.coroutines.launch
 /** Shared trigger for the luminous Gemini edge-glow border. */
 object GeminiGlow {
     val active = MutableStateFlow(false)
+}
+
+/** Resolves the user-chosen sidebar tint (Control Center → Sidebar). */
+fun resolveSidebarTint(name: String, fallback: Color): Color = when (name) {
+    "CYAN" -> Color(0xFF38E1FF)
+    "ORANGE" -> Color(0xFFFF8A3D)
+    "LIME" -> Color(0xFFB6F03C)
+    "VIOLET" -> Color(0xFF8B7CFF)
+    "PINK" -> Color(0xFFFF6EC7)
+    else -> fallback
 }
 
 /**
@@ -115,6 +126,9 @@ fun EdgeSidebar(
 
     val side = configState.sidebarSide
     val isRight = side == SidebarSide.RIGHT
+    val tintColor = remember(configState.sidebarTint, tokens.accent) {
+        resolveSidebarTint(configState.sidebarTint, tokens.accent)
+    }
     val railWidthDp = 96.dp
     val pillWidth = configState.sidebarPillWidthDp.dp
     val pillHeight = configState.sidebarPillHeightDp.dp
@@ -125,7 +139,7 @@ fun EdgeSidebar(
 
     // Pinned sidebar apps (default: a sensible starter set).
     val sidebarApps = remember(apps) {
-        val stored = graph.sidebarApps.value
+        val stored = graph.sidebarApps.value.distinctBy { it.packageName }
         if (stored.isNotEmpty()) stored
         else {
             val defaults = listOf(
@@ -164,6 +178,7 @@ fun EdgeSidebar(
             ) {
                 RailContent(
                     tokens = tokens,
+                    tint = tintColor,
                     apps = sidebarApps,
                     isRight = isRight,
                     peekApp = peekApp,
@@ -268,8 +283,8 @@ fun EdgeSidebar(
                             Brush.verticalGradient(
                                 listOf(
                                     Color.Transparent,
-                                    tokens.accent,
-                                    tokens.accentAlt,
+                                    tintColor,
+                                    tintColor,
                                     Color.Transparent
                                 )
                             )
@@ -310,6 +325,7 @@ fun EdgeSidebar(
 @Composable
 private fun RailContent(
     tokens: ThemeTokens,
+    tint: Color,
     apps: List<SidebarApp>,
     isRight: Boolean,
     peekApp: SidebarApp?,
@@ -331,9 +347,10 @@ private fun RailContent(
     Column(
         Modifier
             .fillMaxSize()
+            .shadow(14.dp, RoundedCornerShape(28.dp), clip = false, ambientColor = tint, spotColor = tint)
             .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 28.dp, bottomEnd = 28.dp))
             .background(Color(0xD914161C).copy(alpha = 0.92f))
-            .border(1.dp, tokens.outline, RoundedCornerShape(28.dp))
+            .border(1.dp, tint.copy(alpha = 0.55f), RoundedCornerShape(28.dp))
             .padding(vertical = 12.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -469,8 +486,8 @@ private fun SidebarAppIcon(
                 if (dragX < -40f) scaleX = 1.05f else scaleX = 1f
                 if (dragX < -40f) scaleY = 1.05f else scaleY = 1f
             }
-            .clip(CircleShape)
-            .background(tokens.surfaceVariant)
+            .clip(RoundedCornerShape(13.dp))
+            .background(tokens.surface.copy(alpha = 0.55f))
             .pointerInput(app.packageName) {
                 detectDragGestures(
                     onDragStart = { dragX = 0f },
@@ -491,16 +508,31 @@ private fun SidebarAppIcon(
     ) {
         val context = LocalContext.current
         val graph = remember { context.launcherGraph }
-        val icon = remember(app.packageName) {
-            graph.appRepository.apps.value
-                .firstOrNull { it.packageName == app.packageName }
-                ?.let { graph.appRepository.iconFor(it) }
+        // Real app icon, warmed asynchronously so the rail shows the actual
+        // artwork instead of a letter placeholder on first composition.
+        var bitmap by remember(app.packageName) {
+            mutableStateOf(
+                graph.appRepository.apps.value
+                    .firstOrNull { it.packageName == app.packageName }
+                    ?.let { graph.appRepository.iconFor(it) }
+            )
         }
+        if (bitmap == null) {
+            remember(app.packageName) {
+                graph.appRepository.apps.value
+                    .firstOrNull { it.packageName == app.packageName }
+                    ?.let { appInfo ->
+                        graph.appRepository.warmIcon(appInfo) { bitmap = it }
+                    }
+                true
+            }
+        }
+        val icon = bitmap
         if (icon != null) {
             androidx.compose.foundation.Image(
                 bitmap = icon,
                 contentDescription = app.label,
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(44.dp)
             )
         } else {
             Text(

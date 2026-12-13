@@ -56,6 +56,10 @@ class AppRepository(
 
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Packages pinned to the dock — auto-sort never files them into folders. */
+    @Volatile
+    var dockFilter: Set<String> = emptySet()
     private val launcherApps =
         appContext.getSystemService(Context.LAUNCHER_APPS_SERVICE) as android.content.pm.LauncherApps
     private val userManager = appContext.getSystemService(Context.USER_SERVICE) as UserManager
@@ -263,8 +267,11 @@ class AppRepository(
         val layoutByPkg = layouts.associateBy { it.packageName }
 
         val pending = linkedMapOf<String, MutableList<String>>()
+        val dock = dockFilter
         for (app in apps) {
-            if (app.isHidden || app.packageName in inFolder || app.packageName in placed) continue
+            if (app.isHidden || app.packageName in dock ||
+                app.packageName in inFolder || app.packageName in placed
+            ) continue
             val folderName = SmartFolders.folderNameFor(
                 app.packageName, app.label, app.category
             ) ?: continue

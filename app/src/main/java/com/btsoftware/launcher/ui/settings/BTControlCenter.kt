@@ -378,6 +378,36 @@ private fun androidx.compose.foundation.lazy.LazyListScope.sidebarTab(
                     Spacer(Modifier.width(6.dp))
                 }
             }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(top = 8.dp)
+            ) {
+                Text("Tint:", color = tokens.onSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.width(10.dp))
+                listOf(
+                    "ACCENT" to null,
+                    "CYAN" to Color(0xFF38E1FF),
+                    "ORANGE" to Color(0xFFFF8A3D),
+                    "LIME" to Color(0xFFB6F03C),
+                    "VIOLET" to Color(0xFF8B7CFF),
+                    "PINK" to Color(0xFFFF6EC7)
+                ).forEach { (name, color) ->
+                    val selected = config.sidebarTint == name
+                    Box(
+                        Modifier
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .background(color ?: tokens.accent)
+                            .border(
+                                if (selected) 2.dp else 1.dp,
+                                if (selected) Color.White else tokens.outline,
+                                CircleShape
+                            )
+                            .clickable { scope.launch { prefs.setSidebarTint(name) } }
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
+            }
             SliderRow("Trigger pill width", pillWidth.value, 2f..12f, tokens) {
                 pillWidth.value = it
                 scope.launch { prefs.setSidebarPill(pillWidth.value, pillHeight.value, pillOpacity.value) }
@@ -434,6 +464,58 @@ private fun androidx.compose.foundation.lazy.LazyListScope.sidebarTab(
             SliderRow("App drawer swipe sensitivity", sensitivity.value, 0.5f..2f, tokens) {
                 sensitivity.value = it
                 scope.launch { prefs.setDrawerSensitivity(it) }
+            }
+            SwitchRow("Clean full-screen (hide nav bar)", config.cleanModeEnabled, tokens) {
+                scope.launch { prefs.setCleanMode(it) }
+            }
+            val accessGranted =
+                com.btsoftware.launcher.services.BTLauncherAccessibilityService.instance != null
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "Navigation control access",
+                        color = tokens.onSurface,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        if (accessGranted) {
+                            "Granted — gestures, lock & clean mode active"
+                        } else {
+                            "Not granted — tap Grant to open Accessibility settings"
+                        },
+                        color = if (accessGranted) tokens.accent else tokens.onSurfaceVariant,
+                        fontSize = 11.sp
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(if (accessGranted) tokens.surfaceVariant else tokens.accent.copy(alpha = 0.18f))
+                        .border(1.dp, if (accessGranted) tokens.outline else tokens.accent, RoundedCornerShape(50))
+                        .clickable {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            }
+                        }
+                        .padding(horizontal = 14.dp, vertical = 7.dp)
+                ) {
+                    Text(
+                        if (accessGranted) "Granted" else "Grant",
+                        color = if (accessGranted) tokens.onSurfaceVariant else tokens.accent,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
     }

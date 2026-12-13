@@ -41,6 +41,14 @@ class LauncherGraph(private val context: Context) {
     val config = prefs.config.stateIn(appScope, SharingStarted.Eagerly,
         com.btsoftware.launcher.data.model.LauncherConfig())
 
+    // Keep the auto-sort dock filter in step with the configured dock so
+    // dock apps are never filed into folders (no duplicates).
+    init {
+        appScope.launch {
+            config.collect { cfg -> appRepository.dockFilter = cfg.dockPackages.toSet() }
+        }
+    }
+
     /** Pinned middle-slot Edge Sidebar apps (ordered). */
     private val _sidebarApps = MutableStateFlow<List<com.btsoftware.launcher.data.model.SidebarApp>>(emptyList())
     val sidebarApps: StateFlow<List<com.btsoftware.launcher.data.model.SidebarApp>> = _sidebarApps.asStateFlow()

@@ -211,7 +211,7 @@ sealed interface HomeItem {
 data class LauncherConfig(
     val theme: ThemeName = ThemeName.TACTILE_GLASS_HUD,
     val gridMode: GridMode = GridMode.FOUR_BY_FIVE,
-    val iconMask: IconMask = IconMask.SQUIRCLE,
+    val iconMask: IconMask = IconMask.ROUNDED_SQUARE,
     val batteryStyle: BatteryStyle = BatteryStyle.BOLD_NUMERIC_PILL,
 
     // Modules (BT Control Center → tab 1)
@@ -226,11 +226,13 @@ data class LauncherConfig(
 
     // Sidebar & gestures (tab 2)
     val sidebarSide: SidebarSide = SidebarSide.RIGHT,
-    val sidebarPillWidthDp: Float = 4f,
+    val sidebarPillWidthDp: Float = 5f,
     val sidebarPillHeightDp: Float = 72f,
-    val sidebarPillOpacity: Float = 0.55f,
+    val sidebarPillOpacity: Float = 0.9f,
     val sidebarPillOffset: Float = 0f,
+    val sidebarTint: String = "ACCENT",
     val sidebarOverlayMode: Boolean = false,
+    val cleanModeEnabled: Boolean = false,
     val doubleTapToLock: Boolean = true,
     val drawerSensitivity: Float = 1f,
     val quickUtilities: Set<SidebarUtility> = SidebarUtility.values().toSet(),
