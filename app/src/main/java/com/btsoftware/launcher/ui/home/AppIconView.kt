@@ -30,7 +30,9 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Shadow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -88,13 +90,20 @@ fun AppIconView(
         if (showLabel) {
             Text(
                 text = app.label,
-                color = tokens.onSurface,
-                fontSize = 10.5.sp,
-                fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 3.dp)
+                style = TextStyle(
+                    color = tokens.onSurface,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    shadow = Shadow(
+                        color = Color(0xB3000000),
+                        offset = Offset(0f, 1f),
+                        blurRadius = 4f
+                    )
+                ),
+                modifier = Modifier.padding(top = 3.dp, start = 4.dp, end = 4.dp)
             )
         }
     }
@@ -224,12 +233,20 @@ fun FolderIconView(
         if (showLabel) {
             Text(
                 text = label,
-                color = tokens.onSurface,
-                fontSize = 10.5.sp,
-                fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 3.dp)
+                textAlign = TextAlign.Center,
+                style = TextStyle(
+                    color = tokens.onSurface,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    shadow = Shadow(
+                        color = Color(0xB3000000),
+                        offset = Offset(0f, 1f),
+                        blurRadius = 4f
+                    )
+                ),
+                modifier = Modifier.padding(top = 3.dp, start = 4.dp, end = 4.dp)
             )
         }
     }

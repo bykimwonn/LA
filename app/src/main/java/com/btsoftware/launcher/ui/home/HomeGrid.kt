@@ -85,7 +85,7 @@ internal fun HomeGridPage(
                     onDoubleTap = { onDoubleTap() }
                 )
             }
-            // Vertical swipe-up anywhere on empty home space → App Vault.
+            // Vertical swipe-up on empty home space → full Command Palette.
             .pointerInput(page, config.drawerSensitivity) {
                 detectVerticalDragGestures(
                     onDragStart = { },

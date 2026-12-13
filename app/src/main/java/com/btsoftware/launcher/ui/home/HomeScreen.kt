@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -77,9 +78,9 @@ import com.btsoftware.launcher.data.model.NativeWidgetKind
 import com.btsoftware.launcher.data.model.ThemeTokens
 import com.btsoftware.launcher.services.BTLauncherAccessibilityService
 import com.btsoftware.launcher.services.MediaHub
-import com.btsoftware.launcher.ui.drawer.AppVaultDrawer
 import com.btsoftware.launcher.ui.island.BTIsland
 import com.btsoftware.launcher.ui.search.CommandPalette
+import com.btsoftware.launcher.ui.search.CommandPaletteOverlay
 import com.btsoftware.launcher.ui.search.launchGemini
 import com.btsoftware.launcher.ui.search.launchGeminiLive
 import com.btsoftware.launcher.ui.sidebar.EdgeSidebar
@@ -90,8 +91,9 @@ import kotlinx.coroutines.launch
 
 /**
  * Hybrid home canvas: custom status bar, BT Island, multi-page app grid with
- * smart folders and built-in widgets, bottom Command Palette + static dock,
- * swipe-up App Vault, Edge Sidebar, and all home gestures.
+ * smart folders and built-in widgets, vitals strip + bottom Command Palette +
+ * glass dock, swipe-up full Command Palette (the app drawer was removed),
+ * Edge Sidebar, and all home gestures.
  */
 @Composable
 fun HomeScreen(
@@ -112,6 +114,7 @@ fun HomeScreen(
     val nativeWidgets by nativeWidgetFlow.collectAsState(initial = emptyList())
     val systemWidgets by graph.widgetManager.widgets.collectAsState()
     val telemetry by graph.monitor.telemetry.collectAsState()
+    val perf by graph.monitor.perf.collectAsState()
     val media by MediaHub.state.collectAsState()
     val call = rememberCallState()
 
@@ -152,7 +155,7 @@ fun HomeScreen(
 
     // ---- Modal states -----------------------------------------------------
     var openFolder by remember { mutableStateOf<FolderItem?>(null) }
-    var drawerOpen by remember { mutableStateOf(false) }
+    var paletteOpen by remember { mutableStateOf(false) }
     var appMenuFor by remember { mutableStateOf<AppInfo?>(null) }
     var showHomeMenu by remember { mutableStateOf(false) }
     var showWidgetMenu by remember { mutableStateOf(false) }
@@ -176,6 +179,22 @@ fun HomeScreen(
             Box(Modifier.fillMaxSize().background(tokens.background))
         }
 
+        // BT Graphite wallpaper treatment: global dim + stronger bottom
+        // gradient so labels/icons always read — a cheap gradient, never a
+        // realtime blur (performance budget: no blur on the home canvas).
+        if (tokens.background == Color.Transparent) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.5f to Color.Transparent,
+                        1f to Color(0xB3000000)
+                    )
+                )
+            )
+        }
+
         // ---- Multi-page pager -------------------------------------------
         HomePager(
             pageCount = pageCount,
@@ -184,7 +203,8 @@ fun HomeScreen(
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .windowInsetsPadding(WindowInsets.displayCutout)
-                .padding(top = 96.dp, bottom = 150.dp)
+                .padding(top = 96.dp, bottom = 158.dp)
+                .windowInsetsPadding(WindowInsets.navigationBars)
         ) { page ->
             HomeGridPage(
                 items = homeItems.getOrNull(page) ?: emptyList(),
@@ -202,7 +222,7 @@ fun HomeScreen(
                     scope.launch { graph.dropHomeItem(key, page, row, col) }
                 },
                 onEmptyLongPress = { showHomeMenu = true },
-                onSwipeUp = { drawerOpen = true },
+                onSwipeUp = { paletteOpen = true },
                 onDoubleTap = {
                     if (config.doubleTapToLock) lockScreen(context)
                 }
@@ -237,15 +257,18 @@ fun HomeScreen(
             )
         }
 
-        // ---- Bottom command palette + static dock -------------------------
+        // ---- Bottom vitals + command palette + glass dock -----------------
         Column(
             Modifier
                 .align(Alignment.BottomCenter)
                 .zIndex(30f)
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.displayCutout)
+                .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(bottom = 10.dp)
         ) {
+            VitalsStrip(telemetry = telemetry, perf = perf, tokens = tokens)
+            Spacer(Modifier.height(6.dp))
             if (config.commandBarEnabled) {
                 CommandPalette(
                     apps = apps.filter { !it.isHidden },
@@ -260,16 +283,20 @@ fun HomeScreen(
             }
         }
 
-        // ---- Swipe-up App Vault drawer ------------------------------------
-        if (drawerOpen) {
-            AppVaultDrawer(
+        // ---- Swipe-up Command Palette (replaces the removed app drawer) ----
+        if (paletteOpen) {
+            CommandPaletteOverlay(
+                apps = apps.filter { !it.isHidden },
                 tokens = tokens,
-                config = config,
-                onClose = { drawerOpen = false },
-                onLaunch = { app ->
-                    drawerOpen = false
-                    AppRepository.launch(context, app)
-                }
+                onLaunch = {
+                    paletteOpen = false
+                    AppRepository.launch(context, it)
+                },
+                onGemini = { query ->
+                    paletteOpen = false
+                    launchGemini(context, query)
+                },
+                onClose = { paletteOpen = false }
             )
         }
 
