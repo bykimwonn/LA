@@ -182,6 +182,12 @@ data class SystemWidgetModel(
 )
 
 /** Immutable snapshot of a placed home item used by the grid renderer. */
+/**
+ * Smart folder tiles span 2×2 grid cells so they read as prominent grouped
+ * containers instead of scattering single icons (design/home-folders.jpg).
+ */
+const val FOLDER_SPAN: Int = 2
+
 sealed interface HomeItem {
     val page: Int
     val row: Int

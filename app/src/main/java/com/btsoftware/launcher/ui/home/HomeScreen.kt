@@ -69,6 +69,7 @@ import com.btsoftware.launcher.data.AppRepository
 import com.btsoftware.launcher.data.model.AppInfo
 import com.btsoftware.launcher.data.model.CallState
 import com.btsoftware.launcher.data.model.CallUiState
+import com.btsoftware.launcher.data.model.FOLDER_SPAN
 import com.btsoftware.launcher.data.model.FolderItem
 import com.btsoftware.launcher.data.model.GridMode
 import com.btsoftware.launcher.data.model.HomeItem
@@ -219,7 +220,23 @@ fun HomeScreen(
                 onOpenFolder = { openFolder = it },
                 onAppLongPress = { appMenuFor = it },
                 onDrop = { key, row, col ->
-                    scope.launch { graph.dropHomeItem(key, page, row, col) }
+                    scope.launch {
+                        // Dropping an app onto any cell of a 2×2 folder tile
+                        // files it into that folder (drag-to-folder).
+                        val targetFolder = homeItems.getOrNull(page)?.firstOrNull { item ->
+                            item is HomeItem.Folder &&
+                                row >= item.row && row < item.row + FOLDER_SPAN &&
+                                col >= item.col && col < item.col + FOLDER_SPAN
+                        }
+                        if (targetFolder is HomeItem.Folder && key.startsWith("app:")) {
+                            graph.addToFolder(
+                                targetFolder.folder.id,
+                                key.removePrefix("app:")
+                            )
+                        } else {
+                            graph.dropHomeItem(key, page, row, col)
+                        }
+                    }
                 },
                 onEmptyLongPress = { showHomeMenu = true },
                 onSwipeUp = { paletteOpen = true },
@@ -525,11 +542,14 @@ internal fun buildHomeItems(
     }
     val explicitFolders = folders.filter { it.row >= 0 }
     val freeFolders = folders - explicitFolders.toSet()
-    val widgetCount = nativeWidgets.size + systemWidgets.size
+    // Folder tiles occupy FOLDER_SPAN×FOLDER_SPAN cells — count real cells.
+    val folderCells = (explicitFolders.size + freeFolders.size) *
+        FOLDER_SPAN * FOLDER_SPAN
+    val widgetCells = nativeWidgets.sumOf { it.spanCols.coerceAtLeast(1) * it.spanRows.coerceAtLeast(1) } +
+        systemWidgets.sumOf { it.spanCols.coerceAtLeast(1) * it.spanRows.coerceAtLeast(1) }
 
-    val needed = explicitApps.size + explicitFolders.size + freeApps.size +
-        freeFolders.size + widgetCount
-    val pageCount = maxOf(3, (needed / cellsPerPage) + 1)
+    val neededCells = explicitApps.size + freeApps.size + folderCells + widgetCells
+    val pageCount = maxOf(3, (neededCells / cellsPerPage) + 1)
 
     // Occupancy map.
     val occupied = Array(pageCount) { Array(grid.rows) { BooleanArray(grid.cols) } }
@@ -541,11 +561,20 @@ internal fun buildHomeItems(
             }
         }
     }
-    fun firstFree(): Triple<Int, Int, Int> {
+    fun firstFree(spanC: Int = 1, spanR: Int = 1): Triple<Int, Int, Int> {
         for (p in 0 until pageCount) {
-            for (r in 0 until grid.rows) {
-                for (c in 0 until grid.cols) {
-                    if (!occupied[p][r][c]) return Triple(p, r, c)
+            for (r in 0..(grid.rows - spanR)) {
+                for (c in 0..(grid.cols - spanC)) {
+                    var free = true
+                    scan@ for (rr in r until r + spanR) {
+                        for (cc in c until c + spanC) {
+                            if (occupied[p][rr][cc]) {
+                                free = false
+                                break@scan
+                            }
+                        }
+                    }
+                    if (free) return Triple(p, r, c)
                 }
             }
         }
@@ -570,9 +599,9 @@ internal fun buildHomeItems(
         )
     }
 
-    // 3. Explicitly placed folders.
+    // 3. Explicitly placed folders (2×2 tiles).
     for (folder in explicitFolders) {
-        occupy(folder.page, folder.row, folder.col, 1, 1)
+        occupy(folder.page, folder.row, folder.col, FOLDER_SPAN, FOLDER_SPAN)
         pages.getOrNull(folder.page)?.add(
             HomeItem.Folder(folder.page, folder.row, folder.col, folder)
         )
@@ -585,10 +614,10 @@ internal fun buildHomeItems(
         pages.getOrNull(l.page)?.add(HomeItem.App(l.page, l.row, l.col, app))
     }
 
-    // 5. Flow-fill free folders then apps into the first free cells.
+    // 5. Flow-fill free folders (2×2 tiles) then apps into free cells.
     for (folder in freeFolders) {
-        val (p, r, c) = firstFree()
-        occupy(p, r, c, 1, 1)
+        val (p, r, c) = firstFree(FOLDER_SPAN, FOLDER_SPAN)
+        occupy(p, r, c, FOLDER_SPAN, FOLDER_SPAN)
         pages.getOrNull(p)?.add(HomeItem.Folder(p, r, c, folder))
     }
     for (app in freeApps) {

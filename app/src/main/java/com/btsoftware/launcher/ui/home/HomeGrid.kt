@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.btsoftware.launcher.data.model.FOLDER_SPAN
 import com.btsoftware.launcher.data.model.FolderItem
 import com.btsoftware.launcher.data.model.GridMode
 import com.btsoftware.launcher.data.model.HomeItem
@@ -105,14 +106,19 @@ internal fun HomeGridPage(
             }
     ) {
         val cellW = constraints.maxWidth / grid.cols
-        val cellH = constraints.maxHeight / grid.rows
         val density = LocalDensity.current
+        // Cap the row pitch so big icons sit tightly together instead of
+        // stretching across the full screen height; the block then centres
+        // vertically in the available space.
+        val maxCellH = with(density) { 84.dp.roundToPx() }
+        val cellH = minOf(constraints.maxHeight / grid.rows, maxCellH)
+        val gridOffsetY = (constraints.maxHeight - cellH * grid.rows) / 2
 
         // Drop target highlight.
         dragState.targetCell?.let { (r, c) ->
             Box(
                 Modifier
-                    .offset { IntOffset(c * cellW, r * cellH) }
+                    .offset { IntOffset(c * cellW, r * cellH + gridOffsetY) }
                     .size(with(density) { cellW.toDp() }, with(density) { cellH.toDp() })
                     .padding(6.dp)
                     .background(tokens.accent.copy(alpha = 0.16f), RoundedCornerShape(18.dp))
@@ -123,7 +129,7 @@ internal fun HomeGridPage(
         items.forEach { item ->
             val key = homeItemKey(item)
             val isDragged = dragState.itemKey == key && dragState.dragging
-            val baseOffset = IntOffset(item.col * cellW, item.row * cellH)
+            val baseOffset = IntOffset(item.col * cellW, item.row * cellH + gridOffsetY)
             val extra = if (isDragged) {
                 IntOffset(
                     dragState.offset.x.roundToInt(),
@@ -139,7 +145,7 @@ internal fun HomeGridPage(
                         with(density) { (cellW * spanColsOf(item)).toDp() },
                         with(density) { (cellH * spanRowsOf(item)).toDp() }
                     )
-                    .padding(4.dp)
+                    .padding(2.dp)
                     .graphicsLayer {
                         if (isDragged) {
                             scaleX = 1.08f
@@ -148,10 +154,10 @@ internal fun HomeGridPage(
                             shadowElevation = 18f
                         }
                     }
-                    .pointerInput(key, cellW, cellH) {
+                    .pointerInput(key, cellW, cellH, gridOffsetY) {
                         // Page-space origin of this cell (for correct drop math).
                         val originX = item.col * cellW
-                        val originY = item.row * cellH
+                        val originY = item.row * cellH + gridOffsetY
                         var startPageX = 0f
                         var startPageY = 0f
                         detectDragGesturesAfterLongPress(
@@ -169,7 +175,7 @@ internal fun HomeGridPage(
                                 dragState.pointer = change.position
                                 // Which cell is under the pointer (page space)?
                                 val px = startPageX + dragState.offset.x
-                                val py = startPageY + dragState.offset.y
+                                val py = startPageY + dragState.offset.y - gridOffsetY
                                 val col = (px / cellW).toInt().coerceIn(0, grid.cols - 1)
                                 val row = (py / cellH).toInt().coerceIn(0, grid.rows - 1)
                                 dragState.targetCell = row to col
@@ -216,7 +222,11 @@ internal fun HomeGridPage(
                         previews = item.folder.previewIcons,
                         label = item.folder.name,
                         badgeCount = item.folder.badgeCount,
-                        tokens = tokens
+                        tokens = tokens,
+                        // 2×2 tile: fill the spanned cells minus drop padding.
+                        size = with(density) {
+                            (minOf(cellW, cellH) * FOLDER_SPAN - 4).toDp()
+                        }
                     )
                     is HomeItem.Widget -> NativeWidgetCell(
                         widget = item.widget,
@@ -231,15 +241,17 @@ internal fun HomeGridPage(
     }
 }
 
-private fun spanColsOf(item: HomeItem): Int = when (item) {
+internal fun spanColsOf(item: HomeItem): Int = when (item) {
     is HomeItem.Widget -> item.widget.spanCols.coerceAtLeast(1)
     is HomeItem.SystemWidget -> item.widget.spanCols.coerceAtLeast(1)
+    is HomeItem.Folder -> FOLDER_SPAN
     else -> 1
 }
 
-private fun spanRowsOf(item: HomeItem): Int = when (item) {
+internal fun spanRowsOf(item: HomeItem): Int = when (item) {
     is HomeItem.Widget -> item.widget.spanRows.coerceAtLeast(1)
     is HomeItem.SystemWidget -> item.widget.spanRows.coerceAtLeast(1)
+    is HomeItem.Folder -> FOLDER_SPAN
     else -> 1
 }
 

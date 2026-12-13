@@ -240,8 +240,58 @@ class AppRepository(
         // Prune layout rows for uninstalled non-hidden packages.
         layoutDao.pruneHiddenNotIn(normalized.map { it.packageName })
 
+        // Smart folders: auto-file apps the user hasn't explicitly placed so
+        // the home screen never scatters (idempotent — filed apps are skipped).
+        autoSortIntoFolders(normalized, layouts)
+
         _apps.value = normalized
         rebuildFolders()
+    }
+
+    /**
+     * Files every not-yet-placed, not-yet-filed app into its [SmartFolders]
+     * folder. Runs on each refresh so newly installed apps are detected too.
+     * Apps the user explicitly placed on the grid (row >= 0) are respected.
+     */
+    private suspend fun autoSortIntoFolders(
+        apps: List<AppInfo>,
+        layouts: List<com.btsoftware.launcher.data.db.AppLayoutEntity>
+    ) {
+        val inFolder = layouts.filter { it.folderId != null }.map { it.packageName }.toSet()
+        val placed = layouts.filter { it.folderId == null && it.row >= 0 }
+            .map { it.packageName }.toSet()
+        val layoutByPkg = layouts.associateBy { it.packageName }
+
+        val pending = linkedMapOf<String, MutableList<String>>()
+        for (app in apps) {
+            if (app.isHidden || app.packageName in inFolder || app.packageName in placed) continue
+            val folderName = SmartFolders.folderNameFor(
+                app.packageName, app.label, app.category
+            ) ?: continue
+            pending.getOrPut(folderName) { mutableListOf() }.add(app.packageName)
+        }
+        if (pending.isEmpty()) return
+
+        val existing = folderDao.getAll().associateBy { it.name.trim().lowercase() }
+        for ((folderName, packages) in pending) {
+            val id = existing[folderName.trim().lowercase()]?.id
+                ?: folderDao.upsert(
+                    com.btsoftware.launcher.data.db.FolderEntity(name = folderName, page = 0)
+                )
+            // UPDATE only touches existing rows — apps that were never placed
+            // have no layout row yet, so insert one with the folder attached.
+            val withRow = packages.filter { layoutByPkg.containsKey(it) }
+            val withoutRow = packages.filter { !layoutByPkg.containsKey(it) }
+            if (withRow.isNotEmpty()) layoutDao.assignToFolder(withRow, id)
+            for (pkg in withoutRow) {
+                layoutDao.upsert(
+                    com.btsoftware.launcher.data.db.AppLayoutEntity(
+                        packageName = pkg,
+                        folderId = id
+                    )
+                )
+            }
+        }
     }
 
     /** Update unread badge counts coming from BTNotificationService. */

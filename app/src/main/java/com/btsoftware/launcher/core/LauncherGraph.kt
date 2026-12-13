@@ -214,6 +214,11 @@ class LauncherGraph(private val context: Context) {
         db.appLayoutDao().assignToFolder(listOf(packageName), id)
     }
 
+    /** Drag-and-drop: file [packageName] into the existing [folderId]. */
+    suspend fun addToFolder(folderId: Long, packageName: String) {
+        db.appLayoutDao().assignToFolder(listOf(packageName), folderId)
+    }
+
     /** Place a built-in widget at the first free cell of [page]. */
     suspend fun addNativeWidget(kind: com.btsoftware.launcher.data.model.NativeWidgetKind, page: Int) {
         val grid = config.value.gridMode

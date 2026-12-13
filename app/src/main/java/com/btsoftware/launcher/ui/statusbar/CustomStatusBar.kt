@@ -11,6 +11,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -47,9 +48,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -100,11 +103,18 @@ fun CustomStatusBar(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = clock,
-                color = tokens.onSurface,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                fontFamily = FontFamily.SansSerif,
-                letterSpacing = 0.5.sp
+                style = TextStyle(
+                    color = tokens.onSurface,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = FontFamily.SansSerif,
+                    letterSpacing = 0.5.sp,
+                    shadow = Shadow(
+                        color = Color(0xB3000000),
+                        offset = Offset(0f, 1f),
+                        blurRadius = 4f
+                    )
+                )
             )
             if (config.batteryBarEnabled) {
                 Spacer(Modifier.width(8.dp))
@@ -112,17 +122,32 @@ fun CustomStatusBar(
             }
         }
 
-        // Right: signal/Wi-Fi indicator + battery indicator.
+        // Right: one frosted glass pill grouping Wi-Fi + battery
+        // (design/statusbar-pill.jpg — the picked title-bar direction).
         if (config.batteryBarEnabled) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(tokens.surface.copy(alpha = 0.78f))
+                    .border(1.dp, tokens.outline, RoundedCornerShape(50))
+                    .padding(horizontal = 9.dp, vertical = 3.dp)
+            ) {
                 NetworkGlyph(network = network, tint = tokens.onSurface)
-                Spacer(Modifier.width(8.dp))
-                BatteryIndicator(
-                    style = config.batteryStyle,
-                    telemetry = telemetry,
-                    accent = tokens.accent,
-                    onSurface = tokens.onSurface
-                )
+                if (config.batteryStyle != BatteryStyle.HIDDEN) {
+                    Spacer(Modifier.width(7.dp))
+                    if (telemetry.isCharging) {
+                        ChargingBolt(size = 10.dp, tint = tokens.accent)
+                        Spacer(Modifier.width(3.dp))
+                    }
+                    Text(
+                        text = "${telemetry.percent}%",
+                        color = tokens.onSurface,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
             }
         }
     }

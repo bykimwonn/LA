@@ -53,7 +53,7 @@ fun AppIconView(
     app: AppInfo,
     mask: IconMask,
     tokens: ThemeTokens,
-    size: Dp = 52.dp,
+    size: Dp = 58.dp,
     showLabel: Boolean = true,
     modifier: Modifier = Modifier
 ) {
@@ -182,17 +182,23 @@ fun FolderIconView(
     label: String,
     badgeCount: Int,
     tokens: ThemeTokens,
-    size: Dp = 52.dp,
+    size: Dp = 58.dp,
     showLabel: Boolean = true
 ) {
+    // Everything scales with the tile so a 2×2 folder and a small folder
+    // preview both keep the same proportions (glass tile, 3×3 mini grid).
+    val tileShape = RoundedCornerShape(size * 0.16f)
+    val miniSize = size * 0.23f
+    val miniPad = size * 0.035f
+    val miniShape = RoundedCornerShape(size * 0.07f)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(contentAlignment = Alignment.TopEnd) {
             Box(
                 Modifier
                     .size(size)
-                    .clip(RoundedCornerShape(25))
+                    .clip(tileShape)
                     .background(tokens.surface.copy(alpha = 0.85f))
-                    .border(1.dp, tokens.outline, RoundedCornerShape(25)),
+                    .border(1.dp, tokens.outline, tileShape),
                 contentAlignment = Alignment.Center
             ) {
                 // Manual 3×3 placement (no LazyGrid cost on the home canvas).
@@ -203,9 +209,9 @@ fun FolderIconView(
                                 val art = rowIcons.getOrNull(i)
                                 Box(
                                     Modifier
-                                        .padding(1.5.dp)
-                                        .size(13.dp)
-                                        .clip(RoundedCornerShape(4.dp)),
+                                        .padding(miniPad)
+                                        .size(miniSize)
+                                        .clip(miniShape),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     if (art != null) {
