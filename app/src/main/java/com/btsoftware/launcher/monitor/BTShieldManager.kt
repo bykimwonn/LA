@@ -37,8 +37,8 @@ class BTShieldManager(
     /** User overrides: packages explicitly force-killed despite protection. */
     private val userUnlocked = mutableSetOf<String>()
 
-    private val activityManager: ActivityManager
-        get() = context.getSystemService(ActivityManager::class.java)
+    private val activityManager: ActivityManager =
+        context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
 
     // -----------------------------------------------------------------------
     // Classification
@@ -56,11 +56,18 @@ class BTShieldManager(
     /** Full scan of installed user apps → shield table. */
     suspend fun scan(): List<ShieldEntry> = withContext(Dispatchers.IO) {
         val pm = context.packageManager
-        val running = activityManager.runningAppProcesses
-            ?.filter { it.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE ||
-                it.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE }
-            ?.map { it.pkgName }
-            ?.toSet() ?: emptySet()
+        val running = mutableSetOf<String>()
+        val procs = activityManager.runningAppProcesses
+        if (procs != null) {
+            for (proc in procs) {
+                val important =
+                    proc.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE ||
+                        proc.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
+                if (important) {
+                    proc.processName?.substringBefore(':')?.let { name -> running.add(name) }
+                }
+            }
+        }
 
         appRepository.apps.value
             .filter { it.packageName != context.packageName }

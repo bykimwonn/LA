@@ -18,7 +18,7 @@ class BTLauncherAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
-        connected.value = true
+        _connected.value = true
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
@@ -27,13 +27,13 @@ class BTLauncherAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         if (instance === this) instance = null
-        connected.value = false
+        _connected.value = false
         super.onDestroy()
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
         if (instance === this) instance = null
-        connected.value = false
+        _connected.value = false
         return super.onUnbind(intent)
     }
 
