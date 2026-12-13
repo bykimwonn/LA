@@ -116,7 +116,12 @@ class BTWidgetManager(
             val info = runCatching { appWidgetManager.getAppWidgetInfo(appWidgetId) }.getOrNull()
             val label = info?.provider
                 ?.let { cn ->
-                    runCatching { cn.loadLabel(appContext.packageManager).toString() }.getOrNull()
+                    runCatching {
+                        appContext.packageManager
+                            .getActivityInfo(cn, 0)
+                            .loadLabel(appContext.packageManager)
+                            .toString()
+                    }.getOrNull()
                 }
                 ?: "Widget"
             val entity = SystemWidgetEntity(
