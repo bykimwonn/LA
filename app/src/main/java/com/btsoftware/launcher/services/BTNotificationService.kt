@@ -31,7 +31,7 @@ class BTNotificationService : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         if (instance === this) instance = null
-        badges.value = emptyMap()
+        _badges.value = emptyMap()
         activePackages.clear()
     }
 
@@ -46,7 +46,7 @@ class BTNotificationService : NotificationListenerService() {
         publish()
     }
 
-    override fun onNotificationRemoved(sbn: StatusBarNotification?, reason: Int) {
+    override fun onNotificationRemoved(sbn: StatusBarNotification?) {
         if (sbn == null) return
         val key = sbn.key
         if (postedKeys.remove(key)) {
@@ -62,8 +62,8 @@ class BTNotificationService : NotificationListenerService() {
     }
 
     private fun publish() {
-        badges.value = HashMap(counts)
-        visiblePackages.value = activePackages.toSet()
+        _badges.value = HashMap(counts)
+        _visiblePackages.value = activePackages.toSet()
     }
 
     companion object {

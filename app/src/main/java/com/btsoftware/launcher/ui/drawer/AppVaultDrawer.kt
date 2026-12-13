@@ -12,7 +12,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -116,8 +116,8 @@ fun AppVaultDrawer(
             .zIndex(50f)
             .background(Color.Black.copy(alpha = 0.72f))
             .pointerInput(Unit) {
-                detectVerticalDragGestures(
-                    onDrag = { _, amount -> if (amount > 28f) onClose() }
+                detectDragGestures(
+                    onDrag = { _, amount -> if (amount.y > 28f) onClose() }
                 )
             }
     ) {
@@ -458,7 +458,7 @@ private fun VaultGate(
 // ---------------------------------------------------------------------------
 
 private fun authenticateBiometric(context: Context, onResult: (Boolean) -> Unit) {
-    val activity = context as? android.app.Activity ?: run {
+    val activity = context as? androidx.fragment.app.FragmentActivity ?: run {
         onResult(false)
         return
     }
@@ -472,9 +472,14 @@ private fun authenticateBiometric(context: Context, onResult: (Boolean) -> Unit)
             onResult(false)
             return@runCatching
         }
+        val executor = if (android.os.Build.VERSION.SDK_INT >= 28) {
+            context.mainExecutor
+        } else {
+            java.util.concurrent.Executors.newSingleThreadExecutor()
+        }
         val prompt = BiometricPrompt(
             activity,
-            context.mainExecutor,
+            executor,
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     onResult(true)
