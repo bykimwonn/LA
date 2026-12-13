@@ -183,76 +183,122 @@ fun FolderIconView(
     badgeCount: Int,
     tokens: ThemeTokens,
     size: Dp = 58.dp,
-    showLabel: Boolean = true
+    showLabel: Boolean = true,
+    mask: IconMask = IconMask.SQUIRCLE
 ) {
-    // Everything scales with the tile so a 2×2 folder and a small folder
-    // preview both keep the same proportions (glass tile, 3×3 mini grid).
+    // The folder name lives INSIDE the glass tile (Smart-Launcher style) —
+    // labels under the tile overflowed the 2×2 cell box and were painted
+    // over by the next row's tile, which is why they never showed.
+    // Everything scales with the tile so proportions hold at any span size.
     val tileShape = RoundedCornerShape(size * 0.16f)
-    val miniSize = size * 0.23f
-    val miniPad = size * 0.035f
-    val miniShape = RoundedCornerShape(size * 0.07f)
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(contentAlignment = Alignment.TopEnd) {
-            Box(
-                Modifier
-                    .size(size)
-                    .clip(tileShape)
-                    .background(tokens.surface.copy(alpha = 0.85f))
-                    .border(1.dp, tokens.outline, tileShape),
-                contentAlignment = Alignment.Center
-            ) {
-                // Manual 3×3 placement (no LazyGrid cost on the home canvas).
-                Column {
-                    previews.take(9).chunked(3).forEach { rowIcons ->
-                        Row {
-                            for (i in 0 until 3) {
-                                val art = rowIcons.getOrNull(i)
-                                Box(
-                                    Modifier
-                                        .padding(miniPad)
-                                        .size(miniSize)
-                                        .clip(miniShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (art != null) {
-                                        androidx.compose.foundation.Image(
-                                            bitmap = art,
-                                            contentDescription = null,
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier.fillMaxSize()
-                                        )
-                                    } else {
-                                        Box(
-                                            Modifier
-                                                .fillMaxSize()
-                                                .background(Color(0x33FFFFFF), RoundedCornerShape(4.dp))
-                                        )
-                                    }
+    val miniSize = size * 0.20f
+    val miniPad = size * 0.028f
+    Box(contentAlignment = Alignment.TopEnd) {
+        Box(
+            Modifier
+                .size(size)
+                .clip(tileShape)
+                .background(tokens.surface.copy(alpha = 0.88f))
+                .border(1.dp, tokens.outline, tileShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (previews.isEmpty()) {
+                    // Empty state: faint placeholder grid keeps the tile alive.
+                    Column {
+                        repeat(3) {
+                            Row {
+                                repeat(3) {
+                                    Box(
+                                        Modifier
+                                            .padding(miniPad)
+                                            .size(miniSize)
+                                            .clip(tileShape)
+                                            .background(Color(0x1AFFFFFF))
+                                    )
                                 }
                             }
                         }
                     }
+                } else {
+                    // Manual 3×3 placement (no LazyGrid cost on the home canvas).
+                    previews.take(9).chunked(3).forEach { rowIcons ->
+                        Row {
+                            for (i in 0 until 3) {
+                                val art = rowIcons.getOrNull(i)
+                                MaskedMini(
+                                    bitmap = art,
+                                    mask = mask,
+                                    size = miniSize
+                                )
+                            }
+                        }
+                    }
+                }
+                if (showLabel) {
+                    Text(
+                        text = label,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        style = TextStyle(
+                            color = tokens.onSurface,
+                            fontSize = maxOf(size.value * 0.075f, 9f).sp,
+                            fontWeight = FontWeight.Medium,
+                            shadow = Shadow(
+                                color = Color(0xB3000000),
+                                offset = Offset(0f, 1f),
+                                blurRadius = 4f
+                            )
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = size * 0.07f, vertical = size * 0.03f)
+                    )
                 }
             }
-            Badge(count = badgeCount, accent = tokens.accent)
         }
-        if (showLabel) {
-            Text(
-                text = label,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                style = TextStyle(
-                    color = tokens.onSurface,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    shadow = Shadow(
-                        color = Color(0xB3000000),
-                        offset = Offset(0f, 1f),
-                        blurRadius = 4f
+        Badge(count = badgeCount, accent = tokens.accent)
+    }
+}
+
+/**
+ * Folder mini-icon drawn through the SAME adaptive mask as full-size app
+ * icons so every icon on the home screen shares one silhouette.
+ */
+@Composable
+private fun MaskedMini(
+    bitmap: ImageBitmap?,
+    mask: IconMask,
+    size: Dp
+) {
+    Box(
+        Modifier
+            .padding(size * 0.11f)
+            .size(size)
+    ) {
+        if (bitmap != null) {
+            Canvas(Modifier.fillMaxSize()) {
+                val px = size.toPx()
+                val path = AppRepository.maskPath(mask, px, px)
+                drawIntoCanvas { c ->
+                    val nc = c.nativeCanvas
+                    val save = nc.save()
+                    nc.clipPath(path)
+                    nc.drawBitmap(
+                        bitmap.asAndroidBitmap(),
+                        null,
+                        android.graphics.Rect(0, 0, px.toInt(), px.toInt()),
+                        null
                     )
-                ),
-                modifier = Modifier.padding(top = 3.dp, start = 4.dp, end = 4.dp)
+                    nc.restoreToCount(save)
+                }
+            }
+        } else {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Color(0x2AFFFFFF), RoundedCornerShape(size * 0.22f))
             )
         }
     }

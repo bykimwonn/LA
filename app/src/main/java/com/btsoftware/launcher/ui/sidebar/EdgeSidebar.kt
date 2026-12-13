@@ -206,29 +206,22 @@ fun EdgeSidebar(
             }
         }
 
-        // ---- Trigger pill (adjustable vertical position) -------------------
+        // ---- Trigger handle (adjustable vertical position) -----------------
+        // The visual pill is small by design, but the TOUCH TARGET is a wide
+        // transparent zone around it — the old pill alone was ~4dp wide and
+        // nearly impossible to grab, which is why the sidebar "didn't work".
         Box(
             Modifier
                 .align(if (isRight) Alignment.CenterEnd else Alignment.CenterStart)
                 .offset {
                     IntOffset(0, (configState.sidebarPillOffset * screenHeightPx).toInt())
                 }
-                .width(pillWidth)
-                .height(pillHeight)
+                .width(maxOf(pillWidth, 26.dp))
+                .height(pillHeight + 36.dp)
+                .zIndex(45f)
                 .graphicsLayer { alpha = if (animatedProgress > 0.01f) 0f else pillOpacity }
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color.Transparent,
-                            tokens.accent.copy(alpha = 0.85f),
-                            tokens.accentAlt.copy(alpha = 0.9f),
-                            Color.Transparent
-                        )
-                    ),
-                    RoundedCornerShape(50)
-                )
                 .pointerInput(side) {
-                    // Swipe inward to open the rail.
+                    // Swipe inward from the handle zone to open the rail.
                     detectDragGestures(
                         onDragStart = { },
                         onDrag = { _, amount ->
@@ -248,12 +241,42 @@ fun EdgeSidebar(
                     )
                 }
                 .pointerInput(side) {
-                    // Tap the pill to toggle the rail open.
+                    // Tap anywhere in the handle zone to toggle the rail.
                     detectTapGestures(onTap = {
                         progress = if (progress > 0.5f) 0f else 1f
                     })
-                }
-        )
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            // Visual: frosted glass pill with a glowing accent core line
+            // (design/sidebar-v1.jpg — option 2).
+            Box(
+                Modifier
+                    .width(pillWidth)
+                    .height(pillHeight)
+                    .clip(RoundedCornerShape(50))
+                    .background(tokens.surface.copy(alpha = 0.85f))
+                    .border(1.dp, tokens.outline, RoundedCornerShape(50)),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    Modifier
+                        .width(2.dp)
+                        .fillMaxHeight(0.62f)
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.Transparent,
+                                    tokens.accent,
+                                    tokens.accentAlt,
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                )
+            }
+        }
 
         // Tap outside the rail closes it.
         if (progress > 0.5f) {

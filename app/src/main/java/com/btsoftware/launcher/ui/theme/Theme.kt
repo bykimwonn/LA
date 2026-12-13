@@ -64,13 +64,13 @@ fun themeTokens(name: ThemeName): ThemeTokens = when (name) {
     ThemeName.AMOLED_STEALTH -> ThemeTokens(
         name = name,
         background = Palette.AmoledBlack,
-        surface = Color(0xFF0A0A0A),
-        surfaceVariant = Color(0xFF121212),
+        surface = Color(0xF20F1013),
+        surfaceVariant = Color(0xFF16171B),
         onSurface = Color(0xFFEDEDED),
         onSurfaceVariant = Color(0xFF8A8A8A),
         accent = Color(0xFFB0B0B0),
         accentAlt = Color(0xFF6E6E6E),
-        outline = Color(0x22FFFFFF),
+        outline = Color(0x3AFFFFFF),
         isLight = false,
         scrimAlpha = 0.75f
     )
@@ -103,13 +103,13 @@ fun themeTokens(name: ThemeName): ThemeTokens = when (name) {
     ThemeName.MONOCHROME_STUDY_FOCUS -> ThemeTokens(
         name = name,
         background = Palette.AmoledBlack,
-        surface = Color(0xFF101010),
-        surfaceVariant = Color(0xFF1A1A1A),
+        surface = Color(0xF2141416),
+        surfaceVariant = Color(0xFF1D1D20),
         onSurface = Palette.Mono,
         onSurfaceVariant = Palette.MonoDim,
         accent = Color.White,
         accentAlt = Palette.MonoDim,
-        outline = Color(0x22FFFFFF),
+        outline = Color(0x33FFFFFF),
         isLight = false,
         scrimAlpha = 0.72f
     )

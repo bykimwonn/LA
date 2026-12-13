@@ -226,7 +226,8 @@ internal fun HomeGridPage(
                         // 2×2 tile: fill the spanned cells minus drop padding.
                         size = with(density) {
                             (minOf(cellW, cellH) * FOLDER_SPAN - 4).toDp()
-                        }
+                        },
+                        mask = config.iconMask
                     )
                     is HomeItem.Widget -> NativeWidgetCell(
                         widget = item.widget,

@@ -465,8 +465,11 @@ private fun Dock(
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        config.dockPackages.forEach { pkg ->
-            val app = apps.firstOrNull { it.packageName == pkg }
+        // Only installed dock packages render — a missing package used to
+        // show a stray grid glyph and made the dock look broken.
+        config.dockPackages.mapNotNull { pkg ->
+            apps.firstOrNull { it.packageName == pkg }
+        }.forEach { app ->
             Box(
                 Modifier
                     .size(54.dp)
@@ -477,31 +480,22 @@ private fun Dock(
                         )
                     )
                     .border(1.dp, tokens.outline, CircleShape)
-                    .clickable(enabled = app != null) { app?.let(onLaunch) },
+                    .clickable { onLaunch(app) },
                 contentAlignment = Alignment.Center
             ) {
-                if (app != null) {
-                    val icon = remember(app.key) { graph_icon(app) }
-                    if (icon != null) {
-                        androidx.compose.foundation.Image(
-                            bitmap = icon,
-                            contentDescription = app.label,
-                            modifier = Modifier.size(46.dp)
-                        )
-                    } else {
-                        Text(
-                            app.label.take(1).uppercase(),
-                            color = tokens.accent,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Black
-                        )
-                    }
+                val icon = remember(app.key) { graph_icon(app) }
+                if (icon != null) {
+                    androidx.compose.foundation.Image(
+                        bitmap = icon,
+                        contentDescription = app.label,
+                        modifier = Modifier.size(44.dp)
+                    )
                 } else {
-                    Icon(
-                        Icons.Filled.Apps,
-                        contentDescription = pkg,
-                        tint = tokens.onSurfaceVariant,
-                        modifier = Modifier.size(22.dp)
+                    Text(
+                        app.label.take(1).uppercase(),
+                        color = tokens.accent,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Black
                     )
                 }
             }

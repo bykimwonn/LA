@@ -142,7 +142,11 @@ fun CustomStatusBar(
                     }
                     Text(
                         text = "${telemetry.percent}%",
-                        color = tokens.onSurface,
+                        color = if (telemetry.isCharging || telemetry.percent > 20) {
+                            tokens.accent
+                        } else {
+                            Color(0xFFFFB020)
+                        },
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         fontFamily = FontFamily.Monospace

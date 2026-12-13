@@ -164,7 +164,9 @@ fun BTIsland(
         label = "islandScale"
     )
     val morphAlpha by animateFloatAsState(
-        targetValue = 1f,
+        // Sleep state fades out completely — the old idle hairline read as a
+        // grey glitch on the cutout instead of a designed element.
+        targetValue = if (state == IslandState.SLEEP) 0f else 1f,
         animationSpec = tween(220),
         label = "islandAlpha"
     )
