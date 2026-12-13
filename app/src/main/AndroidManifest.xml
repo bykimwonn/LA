@@ -17,6 +17,11 @@
     <!-- Optional global Edge Sidebar overlay (TYPE_APPLICATION_OVERLAY). -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
+    <!-- Status-bar network glyph: ConnectivityManager + Wi-Fi RSSI sampling.
+         Both are normal permissions granted automatically at install. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+
     <!-- Instant Torch toggle via CameraManager.setTorchMode(). -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.FLASHLIGHT" />

@@ -178,7 +178,9 @@ private fun rememberNetworkState(): androidx.compose.runtime.State<NetworkState>
         val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
         val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
 
-        fun sample(): NetworkState {
+        // Any failure (missing permission on odd OEM builds, radio off, …)
+        // must degrade to the last known state — never crash the launcher.
+        fun sample(): NetworkState = runCatching {
             val caps = cm.getNetworkCapabilities(cm.activeNetwork)
             val hasInternet = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
             val isWifi = caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
@@ -195,8 +197,8 @@ private fun rememberNetworkState(): androidx.compose.runtime.State<NetworkState>
                     0
                 }
             }
-            return NetworkState(isWifi, level.coerceIn(0, 4), hasInternet)
-        }
+            NetworkState(isWifi, level.coerceIn(0, 4), hasInternet)
+        }.getOrElse { value }
 
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) { value = sample() }

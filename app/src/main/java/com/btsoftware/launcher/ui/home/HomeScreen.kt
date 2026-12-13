@@ -395,7 +395,29 @@ private fun Dock(
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 28.dp),
+            .padding(horizontal = 14.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(
+                        tokens.surface.copy(alpha = 0.78f),
+                        tokens.surfaceVariant.copy(alpha = 0.66f),
+                        tokens.surface.copy(alpha = 0.78f)
+                    )
+                )
+            )
+            .border(
+                1.dp,
+                Brush.horizontalGradient(
+                    listOf(
+                        tokens.outline,
+                        tokens.accent.copy(alpha = 0.35f),
+                        tokens.outline
+                    )
+                ),
+                RoundedCornerShape(28.dp)
+            )
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -405,7 +427,11 @@ private fun Dock(
                 Modifier
                     .size(54.dp)
                     .clip(CircleShape)
-                    .background(tokens.surface.copy(alpha = 0.75f))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(tokens.surface, tokens.surfaceVariant)
+                        )
+                    )
                     .border(1.dp, tokens.outline, CircleShape)
                     .clickable(enabled = app != null) { app?.let(onLaunch) },
                 contentAlignment = Alignment.Center

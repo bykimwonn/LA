@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -217,7 +218,17 @@ fun CommandPalette(
                 .height(46.dp)
                 .clip(RoundedCornerShape(50))
                 .background(Color(0xB3101218).copy(alpha = 0.86f))
-                .border(1.dp, tokens.outline, RoundedCornerShape(50))
+                .border(
+                    1.dp,
+                    Brush.horizontalGradient(
+                        listOf(
+                            tokens.accent.copy(alpha = 0.60f),
+                            tokens.accentAlt.copy(alpha = 0.50f),
+                            tokens.accent.copy(alpha = 0.60f)
+                        )
+                    ),
+                    RoundedCornerShape(50)
+                )
                 .padding(horizontal = 16.dp)
                 .clickable { expanded = true }
         ) {
