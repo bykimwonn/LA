@@ -309,7 +309,7 @@ fun launchGemini(context: Context, query: String = "") {
 
 /** Hands-free Gemini Live (voice assistant) trigger. */
 fun launchGeminiLive(context: Context) {
-    val voice = Intent(Intent.ACTION_VOICE_ASSIST).apply {
+    val voice = Intent("android.intent.action.VOICE_ASSIST").apply {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
     runCatching { context.startActivity(voice) }

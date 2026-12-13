@@ -994,8 +994,7 @@ private fun SectionCard(
             .background(tokens.surface.copy(alpha = 0.94f))
             .border(1.dp, tokens.outline, RoundedCornerShape(20.dp))
             .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        content = content
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
             title,
@@ -1004,6 +1003,7 @@ private fun SectionCard(
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 0.4.sp
         )
+        content()
     }
 }
 

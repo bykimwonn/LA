@@ -98,7 +98,7 @@ fun EdgeSidebar(
 
     val context = LocalContext.current
     val tokens = LocalThemeTokens.current
-    val graph = remember { com.btsoftware.launcher.core.launcherGraph(context) }
+    val graph = remember { context.launcherGraph }
     val apps by graph.appRepository.apps.collectAsState()
     val configState by graph.config.collectAsState()
     val scope = rememberCoroutineScope()
