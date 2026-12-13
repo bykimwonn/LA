@@ -740,7 +740,7 @@ private fun WidgetPickerMenu(
                 Text("Widgets", color = tokens.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
             NativeWidgetKind.entries.forEach { kind ->
-                MenuRow(kind.label, tokens) { onPickNative(kind) }
+                MenuRow(kind.label, tokens, onClick = { onPickNative(kind) })
             }
             MenuRow("System widgets…", tokens, system = true, onClick = onPickSystem)
         }

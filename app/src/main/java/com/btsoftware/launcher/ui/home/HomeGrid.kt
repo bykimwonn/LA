@@ -58,7 +58,7 @@ internal class GridDragState {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun HomeGridPage(
+internal fun HomeGridPage(
     items: List<HomeItem>,
     grid: GridMode,
     config: LauncherConfig,
@@ -89,7 +89,7 @@ fun HomeGridPage(
             .pointerInput(page, config.drawerSensitivity) {
                 detectVerticalDragGestures(
                     onDragStart = { },
-                    onDrag = { _, amount ->
+                    onVerticalDrag = { _, amount ->
                         if (amount < 0) {
                             swipeAccumulator[0] += amount
                         }

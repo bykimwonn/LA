@@ -26,7 +26,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -114,11 +115,19 @@ private fun IconSurface(
         if (bitmap != null) {
             Canvas(Modifier.fillMaxSize()) {
                 val path = AppRepository.maskPath(mask, size.toPx(), size.toPx())
-                clipPath(path) {
-                    drawImage(
-                        bitmap,
-                        dstSize = androidx.compose.ui.unit.IntSize(px, px)
+                // maskPath is an android.graphics.Path — clip on the native
+                // canvas and blit the bitmap at the exact cell size.
+                drawIntoCanvas { c ->
+                    val nc = c.nativeCanvas
+                    val save = nc.save()
+                    nc.clipPath(path)
+                    nc.drawBitmap(
+                        bitmap.asAndroidBitmap(),
+                        null,
+                        android.graphics.Rect(0, 0, px, px),
+                        null
                     )
+                    nc.restoreToCount(save)
                 }
             }
         } else {
