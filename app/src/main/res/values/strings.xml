@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BT Launcher</string>
+    <string name="notification_listener_label">BT Launcher notifications</string>
+    <string name="accessibility_service_label">BT Launcher Screen Lock</string>
+    <string name="accessibility_service_description">BT Launcher uses this service to lock the screen with one tap from the Edge Sidebar and to keep protected BT apps alive during performance boosts. It never reads the contents of your screen.</string>
+    <string name="sidebar_overlay_label">BT Edge Sidebar</string>
+    <string name="bt_alerts_channel">BT Alerts</string>
+    <string name="bt_alerts_channel_desc">Charging target, thermal warnings and boost summaries</string>
+    <string name="charge_target_reached">Target Charge Reached — Unplug Charger</string>
+    <string name="boost_summary">Freed %1$s • BT Apps Protected</string>
+    <string name="search_hint">Search apps, math, or ask Gemini…</string>
+    <string name="island_sleep_description">BT Island</string>
+</resources>

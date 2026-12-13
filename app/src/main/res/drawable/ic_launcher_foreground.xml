@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "BT" monogram foreground for the adaptive icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- B -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,32 L48,32 C54.6,32 58.5,35.6 58.5,41.4 C58.5,44.9 56.7,47.3 54,48.4 C57.4,49.4 59.6,52.2 59.6,56.1 C59.6,62.4 55.2,66 48.2,66 L34,66 Z M40.4,37.6 L40.4,45.3 L47,45.3 C50.2,45.3 51.9,43.7 51.9,41.4 C51.9,39.1 50.2,37.6 47,37.6 Z M40.4,50.6 L40.4,60.4 L48.2,60.4 C51.6,60.4 53.3,58.7 53.3,56 C53.3,53.4 51.6,51.8 48.3,51.8 L47,51.8 Z" />
+    <!-- T -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M63,32 L84,32 L84,37.6 L73.9,37.6 L73.9,66 L67.5,66 L67.5,37.6 L63,37.6 Z" />
+    <!-- accent dot -->
+    <path
+        android:fillColor="#7C4DFF"
+        android:pathData="M80,58 m-4,0 a4,4 0 1,1 8,0 a4,4 0 1,1 -8,0" />
+</vector>

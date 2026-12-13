@@ -1,0 +1,32 @@
+# BT Launcher Baseline Profile — warms the critical cold-start path.
+# Installed by androidx.profileinstaller on first run for AOT compilation.
+
+# Launcher entry points
+HSPLcom/btsoftware/launcher/MainActivity;->onCreate(Landroid/os/Bundle;)V
+HSPLcom/btsoftware/launcher/MainActivity;->onResume()V
+HSPLcom/btsoftware/launcher/BTLauncherApp;->onCreate()V
+
+# Home composition path
+Lcom/btsoftware/launcher/ui/home/**;
+Lcom/btsoftware/launcher/ui/statusbar/**;
+Lcom/btsoftware/launcher/ui/island/**;
+Lcom/btsoftware/launcher/ui/theme/**;
+
+# Core runtime
+Lcom/btsoftware/launcher/data/AppRepository;
+Lcom/btsoftware/launcher/monitor/BTSystemMonitor;
+Lcom/btsoftware/launcher/util/MathEvaluator;
+
+# Compose runtime hot paths
+Landroidx/compose/runtime/**;
+Landroidx/compose/ui/**;
+Landroidx/compose/foundation/**;
+Landroidx/compose/material3/**;
+Landroidx/compose/animation/**;
+
+# Lifecycle + Activity
+Landroidx/activity/**;
+Landroidx/lifecycle/**;
+
+# Window insets / compat
+Landroidx/core/view/**;
