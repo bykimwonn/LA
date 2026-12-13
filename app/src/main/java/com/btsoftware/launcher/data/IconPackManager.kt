@@ -102,7 +102,6 @@ class IconPackManager(private val context: Context) {
         }.getOrNull()
     }
 
-    private fun componentPackageOf(key: String): String? = key.substringBefore('/', null)
 
     private fun drawableToScaledBitmap(drawable: Drawable, size: Int): ImageBitmap? = runCatching {
         val bitmap = android.graphics.Bitmap.createBitmap(

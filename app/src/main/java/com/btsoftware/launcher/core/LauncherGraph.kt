@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
  * [com.btsoftware.launcher.BTLauncherApp]. Every module is created lazily so
  * cold start only pays for what the home screen needs.
  */
-class LauncherGraph(context: Context) {
+class LauncherGraph(private val context: Context) {
 
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 

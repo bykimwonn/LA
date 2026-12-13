@@ -37,8 +37,8 @@ class BTShieldManager(
     /** User overrides: packages explicitly force-killed despite protection. */
     private val userUnlocked = mutableSetOf<String>()
 
-    private val activityManager
-        get() = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+    private val activityManager: ActivityManager
+        get() = context.getSystemService(ActivityManager::class.java)
 
     // -----------------------------------------------------------------------
     // Classification

@@ -93,25 +93,35 @@ class AppRepository(
     private var iconMask: IconMask = IconMask.SQUIRCLE
 
     private val callback = object : android.content.pm.LauncherApps.Callback() {
-        override fun onPackageAdded(packageName: String, user: android.os.UserHandle) = refresh()
-        override fun onPackageRemoved(packageName: String, user: android.os.UserHandle) = refresh()
-        override fun onPackageChanged(packageName: String, user: android.os.UserHandle) = refresh()
+        override fun onPackageAdded(packageName: String, user: android.os.UserHandle) {
+            scope.launch { refresh() }
+        }
+        override fun onPackageRemoved(packageName: String, user: android.os.UserHandle) {
+            scope.launch { refresh() }
+        }
+        override fun onPackageChanged(packageName: String, user: android.os.UserHandle) {
+            scope.launch { refresh() }
+        }
         override fun onPackagesAvailable(
             packageNames: Array<out String>,
             user: android.os.UserHandle,
             replacing: Boolean
-        ) = refresh()
+        ) {
+            scope.launch { refresh() }
+        }
 
         override fun onPackagesUnavailable(
             packageNames: Array<out String>,
             user: android.os.UserHandle,
             replacing: Boolean
-        ) = refresh()
+        ) {
+            scope.launch { refresh() }
+        }
     }
 
     init {
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : LifecycleEventObserver {
-            override fun onStateChanged(source: LifecycleOwner, event: Lifecycle) {
+            override fun onStateChanged(source: LifecycleOwner, event: Lifecycle.Event) {
                 when (event) {
                     Lifecycle.Event.ON_START -> onAppForeground()
                     Lifecycle.Event.ON_STOP -> onAppBackground()
@@ -201,7 +211,7 @@ class AppRepository(
             val pkg = info.activityInfo.packageName
             if (pkg == appContext.packageName) continue
             val label = runCatching {
-                info.getLabel(packageManager).toString()
+                info.getLabel().toString()
             }.getOrDefault(info.activityInfo.name.substringAfterLast('.'))
             val layout = _layouts.value[pkg]
             entries += AppInfo(
@@ -282,7 +292,7 @@ class AppRepository(
         // External icon pack component mapping (appfilter.xml).
         packManager?.iconFor(app.packageName, app.activityName, iconSizePx)
             ?.let { packed -> return maskIfRaw(packed) }
-        val drawable: Drawable = launcherApps.getApplicationIcon(app.packageName, Process.myUserHandle())
+        val drawable: Drawable = appContext.packageManager.getApplicationIcon(app.packageName)
         drawableToBitmap(drawable, iconSizePx, iconMask)
     }.getOrNull()
 
@@ -386,13 +396,13 @@ class AppRepository(
                     val r = min * 0.5f
                     val tail = min * 0.18f
                     path.moveTo(0f, r)
-                    path.quadraticTo(0f, 0f, r, 0f)
+                    path.quadTo(0f, 0f, r, 0f)
                     path.lineTo(w - r - tail, 0f)
-                    path.quadraticTo(w, 0f, w, r + tail)
+                    path.quadTo(w, 0f, w, r + tail)
                     path.lineTo(w, h - r)
-                    path.quadraticTo(w, h, w - r, h)
+                    path.quadTo(w, h, w - r, h)
                     path.lineTo(r, h)
-                    path.quadraticTo(0f, h, 0f, h - r)
+                    path.quadTo(0f, h, 0f, h - r)
                     path.close()
                 }
             }
