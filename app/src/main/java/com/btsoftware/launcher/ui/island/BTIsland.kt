@@ -527,7 +527,7 @@ private fun ExpandedCard(
                         onClick = {
                             runCatching {
                                 context.startActivity(
-                                    android.provider.Settings.ACTION_WIFI_SETTINGS
+                                    Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)
                                 )
                             }
                         }
@@ -541,7 +541,7 @@ private fun ExpandedCard(
                         onClick = {
                             runCatching {
                                 context.startActivity(
-                                    android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
+                                    Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
                                 )
                             }
                         }
@@ -586,7 +586,7 @@ private fun ExpandedCard(
                         contentDescription = "System settings",
                         onClick = {
                             runCatching {
-                                context.startActivity(android.provider.Settings.ACTION_SETTINGS)
+                                context.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
                             }
                         }
                     ) { tint ->
