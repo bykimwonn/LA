@@ -3,6 +3,7 @@ package com.btsoftware.launcher.ui.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -57,10 +61,13 @@ fun FolderModal(
     tokens: ThemeTokens,
     onRename: (String) -> Unit,
     onLaunch: (com.btsoftware.launcher.data.model.AppInfo) -> Unit,
+    onMoveToHome: (com.btsoftware.launcher.data.model.AppInfo) -> Unit,
+    onHideApp: (com.btsoftware.launcher.data.model.AppInfo) -> Unit,
     onClose: () -> Unit
 ) {
     var editing by remember { mutableStateOf(false) }
     var nameDraft by remember(folder.id) { mutableStateOf(folder.name) }
+    var menuFor by remember { mutableStateOf<com.btsoftware.launcher.data.model.AppInfo?>(null) }
 
     Dialog(
         onDismissRequest = onClose,
@@ -173,19 +180,57 @@ fun FolderModal(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         items(folder.apps, key = { it.key }) { app ->
-                            Box(
-                                Modifier
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .clickable { onLaunch(app) }
-                                    .padding(4.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                AppIconView(
-                                    app = app,
-                                    mask = mask,
-                                    tokens = tokens,
-                                    size = 48.dp
-                                )
+                            Box(contentAlignment = Alignment.Center) {
+                                Box(
+                                    Modifier
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .pointerInput(app) {
+                                            detectTapGestures(
+                                                onTap = { onLaunch(app) },
+                                                onLongPress = { menuFor = app }
+                                            )
+                                        }
+                                        .padding(4.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    AppIconView(
+                                        app = app,
+                                        mask = mask,
+                                        tokens = tokens,
+                                        size = 48.dp
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = menuFor?.key == app.key,
+                                    onDismissRequest = { menuFor = null }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                "Move to home",
+                                                color = tokens.onSurface,
+                                                fontSize = 13.sp
+                                            )
+                                        },
+                                        onClick = {
+                                            menuFor = null
+                                            onMoveToHome(app)
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                "Hide from launcher",
+                                                color = tokens.onSurface,
+                                                fontSize = 13.sp
+                                            )
+                                        },
+                                        onClick = {
+                                            menuFor = null
+                                            onHideApp(app)
+                                        }
+                                    )
+                                }
                             }
                         }
                     }

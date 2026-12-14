@@ -331,6 +331,18 @@ fun HomeScreen(
                     openFolder = null
                     AppRepository.launch(context, app)
                 },
+                onMoveToHome = { app ->
+                    openFolder = null
+                    scope.launch {
+                        graph.appRepository.moveOutOfFolderToHome(
+                            app.packageName, grid.rows, grid.cols
+                        )
+                    }
+                },
+                onHideApp = { app ->
+                    openFolder = null
+                    scope.launch { graph.appRepository.hideApp(app.packageName, true) }
+                },
                 onClose = { openFolder = null }
             )
         }

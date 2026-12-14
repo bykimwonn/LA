@@ -285,10 +285,15 @@ class AppRepository(
                 ?: folderDao.upsert(
                     com.btsoftware.launcher.data.db.FolderEntity(name = folderName, page = 0)
                 )
+            // Keep folders MIUI-compact: never auto-file past 6 apps —
+            // the rest stay on the home pages for the user to arrange.
+            val capacity = 6 - layouts.count { it.folderId == id }
+            if (capacity <= 0) continue
+            val filing = packages.take(capacity)
             // UPDATE only touches existing rows — apps that were never placed
             // have no layout row yet, so insert one with the folder attached.
-            val withRow = packages.filter { layoutByPkg.containsKey(it) }
-            val withoutRow = packages.filter { !layoutByPkg.containsKey(it) }
+            val withRow = filing.filter { layoutByPkg.containsKey(it) }
+            val withoutRow = filing.filter { !layoutByPkg.containsKey(it) }
             if (withRow.isNotEmpty()) layoutDao.assignToFolder(withRow, id)
             for (pkg in withoutRow) {
                 layoutDao.upsert(
@@ -299,6 +304,51 @@ class AppRepository(
                 )
             }
         }
+    }
+
+    /** Move an app out of its folder onto the first free home cell. */
+    suspend fun moveOutOfFolderToHome(pkg: String, rows: Int, cols: Int) =
+        withContext(Dispatchers.IO) {
+            val all = layoutDao.getAll()
+            val folders = folderDao.getAll()
+            val maxPage = maxOf(
+                all.maxOfOrNull { it.page } ?: 0,
+                folders.maxOfOrNull { it.page } ?: 0
+            )
+            val pageCount = maxOf(3, maxPage + 1)
+            val occupied = Array(pageCount) { Array(rows) { BooleanArray(cols) } }
+            fun occupy(p: Int, r: Int, c: Int, sc: Int, sr: Int) {
+                if (p !in 0 until pageCount) return
+                for (rr in r until minOf(r + sr, rows)) {
+                    for (cc in c until minOf(c + sc, cols)) occupied[p][rr][cc] = true
+                }
+            }
+            for (l in all) {
+                if (l.folderId == null && l.row >= 0 && l.col >= 0) {
+                    occupy(l.page, l.row, l.col, 1, 1)
+                }
+            }
+            for (f in folders) {
+                if (f.row >= 0 && f.col >= 0) occupy(f.page, f.row, f.col, 2, 2)
+            }
+            var spot: Triple<Int, Int, Int>? = null
+            search@ for (p in 0 until pageCount) {
+                for (r in 0 until rows) {
+                    for (c in 0 until cols) {
+                        if (!occupied[p][r][c]) {
+                            spot = Triple(p, r, c)
+                            break@search
+                        }
+                    }
+                }
+            }
+            val (page, row, col) = spot ?: Triple(0, 0, 0)
+            layoutDao.placeOnHome(pkg, page, row, col)
+        }
+
+    /** Show/hide an app across the whole launcher. */
+    suspend fun hideApp(pkg: String, hidden: Boolean) = withContext(Dispatchers.IO) {
+        layoutDao.setHidden(pkg, hidden)
     }
 
     /** Update unread badge counts coming from BTNotificationService. */

@@ -218,17 +218,23 @@ internal fun HomeGridPage(
                         mask = config.iconMask,
                         tokens = tokens
                     )
-                    is HomeItem.Folder -> FolderIconView(
-                        previews = item.folder.previewIcons,
-                        label = item.folder.name,
-                        badgeCount = item.folder.badgeCount,
-                        tokens = tokens,
-                        // 2×2 tile: fill the spanned cells minus drop padding.
-                        size = with(density) {
-                            (minOf(cellW, cellH) * FOLDER_SPAN - 4).toDp()
-                        },
-                        mask = config.iconMask
-                    )
+                    is HomeItem.Folder -> Box(
+                        Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        FolderIconView(
+                            previews = item.folder.previewIcons,
+                            label = item.folder.name,
+                            badgeCount = item.folder.badgeCount,
+                            tokens = tokens,
+                            // Compact MIUI-style tile: ~1.45 cells, centred
+                            // in the 2×2 drop block instead of filling it.
+                            size = with(density) {
+                                (minOf(cellW, cellH) * 1.45f).toDp()
+                            },
+                            mask = config.iconMask
+                        )
+                    }
                     is HomeItem.Widget -> NativeWidgetCell(
                         widget = item.widget,
                         tokens = tokens

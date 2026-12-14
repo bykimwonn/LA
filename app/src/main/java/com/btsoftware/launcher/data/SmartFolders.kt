@@ -61,9 +61,11 @@ object SmartFolders {
         return when (category) {
             AppCategory.AI_DEV -> AI_DEV
             AppCategory.STUDY -> STUDY
-            AppCategory.MEDIA -> MEDIA
-            AppCategory.SOCIAL -> SOCIAL
-            AppCategory.TOOLS -> TOOLS
+            // Not every app belongs in a folder: media/social/tools stay on
+            // the home pages — the user files those manually if wanted.
+            AppCategory.MEDIA -> null
+            AppCategory.SOCIAL -> null
+            AppCategory.TOOLS -> null
             AppCategory.ALL -> null
         }
     }

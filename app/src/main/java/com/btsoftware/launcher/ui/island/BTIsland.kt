@@ -53,6 +53,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,7 +69,7 @@ import com.btsoftware.launcher.ui.statusbar.ChargingBolt
 import com.btsoftware.launcher.ui.theme.LocalThemeTokens
 import kotlinx.coroutines.delay
 
-private const val AUTO_RELAX_MS = 4_500L
+private const val AUTO_RELAX_MS = 10_000L
 
 /**
  * BT Island — auto-relaxing "breath" mode dynamic island centred on the
@@ -184,10 +185,11 @@ fun BTIsland(
             .pointerInput(Unit) {
                 detectTapGestures(onTap = {
                     lastTouchMs = System.currentTimeMillis()
+                    // Idle tap now always opens the control panel — the old
+                    // logic did nothing unless media/calls were active.
                     state = if (state == IslandState.EXPANDED) {
                         if (content != IslandContent.NONE) IslandState.MINIMAL else IslandState.SLEEP
-                    } else if (content != IslandContent.NONE) IslandState.EXPANDED
-                    else IslandState.SLEEP
+                    } else IslandState.EXPANDED
                 })
             }
             .pointerInput(Unit) {
@@ -424,6 +426,80 @@ private fun ExpandedCard(
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         when (content) {
+            IslandContent.NONE -> {
+                // Tap-anywhere control panel: live clock + media transport
+                // whenever a session exists.
+                var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+                LaunchedEffect(Unit) {
+                    while (true) {
+                        nowMs = System.currentTimeMillis()
+                        delay(1_000)
+                    }
+                }
+                val timeText = remember(nowMs) {
+                    java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT)
+                        .format(java.util.Date(nowMs))
+                }
+                val dateText = remember(nowMs) {
+                    java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM)
+                        .format(java.util.Date(nowMs))
+                }
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        timeText,
+                        color = Color.White,
+                        fontSize = 30.sp,
+                        fontWeight = FontWeight.Black,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Text(
+                        dateText,
+                        color = Color.White.copy(alpha = 0.6f),
+                        fontSize = 11.sp
+                    )
+                    if (media.hasSession) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            IconButton(onClick = { onTouch(); MediaHub.previous() }) {
+                                Icon(Icons.Filled.SkipPrevious, "Previous", tint = Color.White)
+                            }
+                            Box(
+                                Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(accent)
+                                    .pointerInput(Unit) {
+                                        detectTapGestures(onTap = { onTouch(); MediaHub.playPause() })
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    if (media.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                    contentDescription = "Play/Pause",
+                                    tint = Color.Black,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            IconButton(onClick = { onTouch(); MediaHub.next() }) {
+                                Icon(Icons.Filled.SkipNext, "Next", tint = Color.White)
+                            }
+                        }
+                    } else {
+                        Text(
+                            "Media & call controls appear here",
+                            color = Color.White.copy(alpha = 0.45f),
+                            fontSize = 10.sp,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
             IslandContent.MEDIA -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     MediaArt(media, size = 40.dp)
