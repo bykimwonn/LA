@@ -7,6 +7,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +26,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import android.content.Intent
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.FlashlightOff
+import androidx.compose.material.icons.filled.FlashlightOn
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.VolumeDown
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
@@ -44,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -65,6 +75,7 @@ import com.btsoftware.launcher.data.model.IslandState
 import com.btsoftware.launcher.data.model.LauncherConfig
 import com.btsoftware.launcher.data.model.MediaUiState
 import com.btsoftware.launcher.services.MediaHub
+import com.btsoftware.launcher.ui.lock.toggleTorch
 import com.btsoftware.launcher.ui.statusbar.ChargingBolt
 import com.btsoftware.launcher.ui.theme.LocalThemeTokens
 import kotlinx.coroutines.delay
@@ -427,8 +438,10 @@ private fun ExpandedCard(
     ) {
         when (content) {
             IslandContent.NONE -> {
-                // Tap-anywhere control panel: live clock + media transport
-                // whenever a session exists.
+                // Full control panel: clock + date + battery, quick system
+                // controls (flashlight / Wi-Fi / Bluetooth / volume / settings
+                // through the system apps) and a slim transport whenever a
+                // media session exists.
                 var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
                 LaunchedEffect(Unit) {
                     while (true) {
@@ -444,58 +457,179 @@ private fun ExpandedCard(
                     java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM)
                         .format(java.util.Date(nowMs))
                 }
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                val context = LocalContext.current
+                val audio = remember {
+                    context.getSystemService(android.media.AudioManager::class.java)
+                }
+                var torchOn by remember { mutableStateOf(false) }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        timeText,
-                        color = Color.White,
-                        fontSize = 30.sp,
-                        fontWeight = FontWeight.Black,
-                        fontFamily = FontFamily.Monospace
-                    )
-                    Text(
-                        dateText,
-                        color = Color.White.copy(alpha = 0.6f),
-                        fontSize = 11.sp
-                    )
-                    if (media.hasSession) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            IconButton(onClick = { onTouch(); MediaHub.previous() }) {
-                                Icon(Icons.Filled.SkipPrevious, "Previous", tint = Color.White)
-                            }
-                            Box(
-                                Modifier
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(accent)
-                                    .pointerInput(Unit) {
-                                        detectTapGestures(onTap = { onTouch(); MediaHub.playPause() })
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    if (media.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                    contentDescription = "Play/Pause",
-                                    tint = Color.Black,
-                                    modifier = Modifier.size(20.dp)
+                    Column {
+                        Text(
+                            timeText,
+                            color = Color.White,
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.Black,
+                            fontFamily = FontFamily.Monospace
+                        )
+                        Text(
+                            dateText,
+                            color = Color.White.copy(alpha = 0.6f),
+                            fontSize = 10.sp
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.White.copy(alpha = 0.1f))
+                            .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            "${telemetry.percent}%",
+                            color = accent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    IslandQuickButton(
+                        active = torchOn,
+                        activeTint = Color(0xFFFFD54F),
+                        contentDescription = "Flashlight",
+                        onClick = {
+                            torchOn = !torchOn
+                            toggleTorch(context, torchOn)
+                        }
+                    ) { tint ->
+                        Icon(
+                            if (torchOn) Icons.Filled.FlashlightOn else Icons.Filled.FlashlightOff,
+                            contentDescription = null,
+                            tint = tint,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    IslandQuickButton(
+                        active = false,
+                        activeTint = accent,
+                        contentDescription = "Wi-Fi settings",
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    android.provider.Settings.ACTION_WIFI_SETTINGS
                                 )
                             }
-                            IconButton(onClick = { onTouch(); MediaHub.next() }) {
-                                Icon(Icons.Filled.SkipNext, "Next", tint = Color.White)
+                        }
+                    ) { tint ->
+                        Icon(Icons.Filled.Wifi, null, tint = tint, modifier = Modifier.size(18.dp))
+                    }
+                    IslandQuickButton(
+                        active = false,
+                        activeTint = accent,
+                        contentDescription = "Bluetooth settings",
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
+                                )
                             }
                         }
-                    } else {
-                        Text(
-                            "Media & call controls appear here",
-                            color = Color.White.copy(alpha = 0.45f),
-                            fontSize = 10.sp,
-                            textAlign = TextAlign.Center
+                    ) { tint ->
+                        Icon(Icons.Filled.Bluetooth, null, tint = tint, modifier = Modifier.size(18.dp))
+                    }
+                    IslandQuickButton(
+                        active = false,
+                        activeTint = accent,
+                        contentDescription = "Volume down",
+                        onClick = {
+                            runCatching {
+                                audio?.adjustStreamVolume(
+                                    android.media.AudioManager.STREAM_MUSIC,
+                                    android.media.AudioManager.ADJUST_LOWER,
+                                    0
+                                )
+                            }
+                        }
+                    ) { tint ->
+                        Icon(Icons.Filled.VolumeDown, null, tint = tint, modifier = Modifier.size(18.dp))
+                    }
+                    IslandQuickButton(
+                        active = false,
+                        activeTint = accent,
+                        contentDescription = "Volume up",
+                        onClick = {
+                            runCatching {
+                                audio?.adjustStreamVolume(
+                                    android.media.AudioManager.STREAM_MUSIC,
+                                    android.media.AudioManager.ADJUST_RAISE,
+                                    0
+                                )
+                            }
+                        }
+                    ) { tint ->
+                        Icon(Icons.Filled.VolumeUp, null, tint = tint, modifier = Modifier.size(18.dp))
+                    }
+                    IslandQuickButton(
+                        active = false,
+                        activeTint = accent,
+                        contentDescription = "System settings",
+                        onClick = {
+                            runCatching {
+                                context.startActivity(android.provider.Settings.ACTION_SETTINGS)
+                            }
+                        }
+                    ) { tint ->
+                        Icon(Icons.Filled.Settings, null, tint = tint, modifier = Modifier.size(18.dp))
+                    }
+                }
+
+                if (media.hasSession) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(28.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            Icons.Filled.SkipPrevious,
+                            contentDescription = "Previous",
+                            tint = Color.White,
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clickable { onTouch(); MediaHub.previous() }
+                        )
+                        Box(
+                            Modifier
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(accent)
+                                .clickable { onTouch(); MediaHub.playPause() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                if (media.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                contentDescription = "Play/Pause",
+                                tint = Color.Black,
+                                modifier = Modifier.size(17.dp)
+                            )
+                        }
+                        Icon(
+                            Icons.Filled.SkipNext,
+                            contentDescription = "Next",
+                            tint = Color.White,
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clickable { onTouch(); MediaHub.next() }
                         )
                     }
                 }
@@ -827,6 +961,34 @@ private fun ChargingProgressBar(percent: Int, target: Int, accent: Color) {
                     .background(Color.White.copy(alpha = 0.85f))
             )
         }
+    }
+}
+
+@Composable
+private fun IslandQuickButton(
+    active: Boolean,
+    activeTint: Color,
+    contentDescription: String,
+    onClick: () -> Unit,
+    icon: @Composable (tint: Color) -> Unit
+) {
+    Box(
+        Modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .background(
+                if (active) activeTint.copy(alpha = 0.2f)
+                else Color.White.copy(alpha = 0.1f)
+            )
+            .border(
+                1.dp,
+                if (active) activeTint.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.22f),
+                CircleShape
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        icon(if (active) activeTint else Color.White)
     }
 }
 

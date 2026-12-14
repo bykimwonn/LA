@@ -21,6 +21,7 @@
          Both are normal permissions granted automatically at install. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <!-- Instant Torch toggle via CameraManager.setTorchMode(). -->
     <uses-permission android:name="android.permission.CAMERA" />

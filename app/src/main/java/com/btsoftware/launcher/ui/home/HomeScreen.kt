@@ -187,7 +187,7 @@ fun HomeScreen(
         // gradient so labels/icons always read — a cheap gradient, never a
         // realtime blur (performance budget: no blur on the home canvas).
         if (tokens.background == Color.Transparent) {
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.22f)))
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.verticalGradient(
@@ -455,27 +455,10 @@ private fun Dock(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(
-                Brush.horizontalGradient(
-                    listOf(
-                        tokens.surface.copy(alpha = 0.78f),
-                        tokens.surfaceVariant.copy(alpha = 0.66f),
-                        tokens.surface.copy(alpha = 0.78f)
-                    )
-                )
-            )
-            .border(
-                1.dp,
-                Brush.horizontalGradient(
-                    listOf(
-                        tokens.outline,
-                        tokens.accent.copy(alpha = 0.35f),
-                        tokens.outline
-                    )
-                ),
-                RoundedCornerShape(28.dp)
-            )
+            .clip(RoundedCornerShape(30.dp))
+            // HyperOS-style: one light translucent tray, hairline border.
+            .background(tokens.surface.copy(alpha = 0.55f))
+            .border(1.dp, tokens.outline.copy(alpha = 0.55f), RoundedCornerShape(30.dp))
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
@@ -487,39 +470,23 @@ private fun Dock(
         }.forEach { app ->
             Box(
                 Modifier
-                    .size(54.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(tokens.surface, tokens.surfaceVariant)
-                        )
-                    )
-                    .border(1.dp, tokens.outline, CircleShape)
+                    .size(50.dp)
                     .clickable { onLaunch(app) },
                 contentAlignment = Alignment.Center
             ) {
-                val icon = remember(app.key) { graph_icon(app) }
-                if (icon != null) {
-                    androidx.compose.foundation.Image(
-                        bitmap = icon,
-                        contentDescription = app.label,
-                        modifier = Modifier.size(44.dp)
-                    )
-                } else {
-                    Text(
-                        app.label.take(1).uppercase(),
-                        color = tokens.accent,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Black
-                    )
-                }
+                // Same masked rounded-square icon as the grid — HyperOS docks
+                // do not put circles behind icons.
+                AppIconView(
+                    app = app,
+                    mask = config.iconMask,
+                    tokens = tokens,
+                    size = 48.dp,
+                    showLabel = false
+                )
             }
         }
     }
 }
-
-private fun graph_icon(app: AppInfo) =
-    com.btsoftware.launcher.core.LauncherGraphOrNull?.appRepository?.iconFor(app)
 
 // ---------------------------------------------------------------------------
 // Home item assembly + drop handling

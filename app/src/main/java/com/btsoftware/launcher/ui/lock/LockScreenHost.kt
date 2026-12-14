@@ -297,7 +297,7 @@ private fun QuickMathKeypad(tokens: com.btsoftware.launcher.data.model.ThemeToke
     }
 }
 
-private fun toggleTorch(context: Context, enabled: Boolean) {
+internal fun toggleTorch(context: Context, enabled: Boolean) {
     runCatching {
         val cm = context.getSystemService(Context.CAMERA_SERVICE) as android.hardware.camera2.CameraManager
         val cameraId = cm.cameraIdList.firstOrNull() ?: return

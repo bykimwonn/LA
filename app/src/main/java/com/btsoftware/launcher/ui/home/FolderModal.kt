@@ -28,7 +28,12 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableTransitionState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
@@ -68,6 +74,18 @@ fun FolderModal(
     var editing by remember { mutableStateOf(false) }
     var nameDraft by remember(folder.id) { mutableStateOf(folder.name) }
     var menuFor by remember { mutableStateOf<com.btsoftware.launcher.data.model.AppInfo?>(null) }
+    // MIUIX-style pop-in: the panel scales + fades in the moment it opens.
+    val visible = remember { MutableTransitionState(false) }.apply { targetState = true }
+    val panelScale by animateFloatAsState(
+        targetValue = if (visible.targetState) 1f else 0.9f,
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
+        label = "folderScale"
+    )
+    val panelAlpha by animateFloatAsState(
+        targetValue = if (visible.targetState) 1f else 0f,
+        animationSpec = tween(150),
+        label = "folderAlpha"
+    )
 
     Dialog(
         onDismissRequest = onClose,
@@ -86,6 +104,11 @@ fun FolderModal(
             Column(
                 Modifier
                     .fillMaxWidth(0.86f)
+                    .graphicsLayer {
+                        scaleX = panelScale
+                        scaleY = panelScale
+                        alpha = panelAlpha
+                    }
                     .clip(RoundedCornerShape(28.dp))
                     // Approximated frosted glass: translucent surface + hairline border.
                     .background(tokens.surface.copy(alpha = 0.94f))

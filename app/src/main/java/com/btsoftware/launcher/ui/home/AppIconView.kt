@@ -54,7 +54,7 @@ fun AppIconView(
     app: AppInfo,
     mask: IconMask,
     tokens: ThemeTokens,
-    size: Dp = 58.dp,
+    size: Dp = 62.dp,
     showLabel: Boolean = true,
     modifier: Modifier = Modifier
 ) {
