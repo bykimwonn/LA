@@ -678,8 +678,6 @@ private fun ExpandedCard(
                     }
                 }
             }
-
-            IslandContent.NONE -> Unit
         }
     }
 }
