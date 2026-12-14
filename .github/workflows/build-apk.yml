@@ -65,19 +65,22 @@ jobs:
             echo "BUILD_OK=true" >> "$GITHUB_ENV"
           else
             status=$?
-            # Surface the failure as run annotations — artifact storage may be
-            # over quota, and the sandbox cannot fetch redirected log URLs.
-            section="$(grep -E '^e: |error: |What went wrong|FAILURE:|Execution failed' build.log | head -60)"
-            if [ -z "$section" ]; then
-              section="$(tail -40 build.log)"
-            fi
+            # Diagnostics must never abort the step again (bash runs with -e):
+            # a missing grep match used to kill this branch before it could
+            # emit any annotation, hiding the real error.
+            set +e
             # One annotation per compiler error line (annotations are capped
             # at ~4 KB each, so never batch the whole list into one).
             grep -E '^e: ' build.log | head -120 | while IFS= read -r line; do
               echo "::error::${line}"
             done
-            if ! grep -qE '^e: ' build.log; then
-              echo "::error title=Gradle failed (no compiler errors)::$(tail -30 build.log | tr '\n' ' ' | cut -c1-3000)"
+            # Always surface the raw tail so unrecognised failures (JVM
+            # crashes, wrapper errors, R8, …) are visible as annotations.
+            tail40="$(tail -40 build.log | tr '\n' ' ' | cut -c1-3000)"
+            echo "::error title=Build failed — log tail::${tail40}"
+            section="$(grep -E '^e: |error: |What went wrong|FAILURE:|Execution failed|Exception' build.log | head -60)"
+            if [ -z "$section" ]; then
+              section="$(tail -40 build.log)"
             fi
             {
               echo "### Gradle build failed"
